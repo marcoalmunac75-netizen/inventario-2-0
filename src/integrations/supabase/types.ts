@@ -26,6 +26,7 @@ export type Database = {
           valor_anterior: string
           valor_nuevo: string
         }
+        ComputedFields: never
         Insert: {
           activo_id: string
           campo?: string
@@ -75,6 +76,7 @@ export type Database = {
           updated_at: string
           usuario: string
         }
+        ComputedFields: never
         Insert: {
           area?: string
           created_at?: string
@@ -132,6 +134,7 @@ export type Database = {
           full_name: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string
@@ -153,6 +156,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -179,7 +183,7 @@ export type Database = {
         }
         Returns: boolean
       }
-      is_company_user: { Args: never; Returns: boolean }
+      is_company_user: { Args: Record<PropertyKey, never>; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "user"
