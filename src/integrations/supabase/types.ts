@@ -127,6 +127,34 @@ export type Database = {
         }
         Relationships: []
       }
+      activos_respaldos: {
+        Row: {
+          creado_at: string
+          datos: NonNullable<Json>
+          id: number
+          total: number
+          usuario: string | null
+          usuario_email: string
+        }
+        ComputedFields: never
+        Insert: {
+          creado_at?: string
+          datos?: NonNullable<Json>
+          id?: never
+          total?: number
+          usuario?: string | null
+          usuario_email?: string
+        }
+        Update: {
+          creado_at?: string
+          datos?: NonNullable<Json>
+          id?: never
+          total?: number
+          usuario?: string | null
+          usuario_email?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -184,6 +212,7 @@ export type Database = {
         Returns: boolean
       }
       is_company_user: { Args: Record<PropertyKey, never>; Returns: boolean }
+      reemplazar_inventario: { Args: { nuevos: Json }; Returns: Json }
     }
     Enums: {
       app_role: "admin" | "user"

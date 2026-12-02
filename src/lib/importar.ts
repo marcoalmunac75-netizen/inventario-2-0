@@ -363,3 +363,47 @@ export function trozos<T>(arr: T[], tam: number): T[][] {
   for (let i = 0; i < arr.length; i += tam) out.push(arr.slice(i, i + tam));
   return out;
 }
+
+/** Fila lista para el reemplazo total; id y n_inventario vacíos los asigna la base. */
+export type FilaReemplazo = ReturnType<typeof nuevoActivoFila> & { id: string; n_inventario: string };
+
+function nuevoActivoFila(v: Record<Campo, string>) {
+  const { fechaEntrega, ...rest } = nuevoActivo(v);
+  return { ...rest, fecha_entrega: fechaEntrega };
+}
+
+export interface Reemplazo {
+  filas: FilaReemplazo[];
+  invalidas: number;
+  duplicados: number;
+  vacias: number;
+}
+
+/**
+ * Prepara el reemplazo completo del inventario: toma cada fila del archivo, conserva su ID
+ * si lo trae (formato ACT-0001) y descarta duplicados por ID, serie o N° de inventario.
+ */
+export function prepararReemplazo(hoja: Hoja, mapeo: Mapeo): Reemplazo {
+  const campos = mapeoCampos(mapeo);
+  if (!campos.length) throw new Error("Mapea al menos una columna.");
+  const vistos = new Set<string>();
+  const ids = new Set<string>();
+  const filas: FilaReemplazo[] = [];
+  let invalidas = 0;
+  let duplicados = 0;
+  let vacias = 0;
+  for (const celdas of hoja.filas) {
+    const v = valoresDe(celdas, campos);
+    if (Object.values(v).every((x) => !x)) { vacias++; continue; }
+    if (!esIdentificable(v)) { invalidas++; continue; }
+    const clave = claveFila(v);
+    const num = v.id ? claveNumero(v.id) : "";
+    const id = /^\d+$/.test(num) ? `ACT-${num.padStart(4, "0")}` : "";
+    if ((clave && vistos.has(clave)) || (id && ids.has(id))) { duplicados++; continue; }
+    if (clave) vistos.add(clave);
+    if (id) ids.add(id);
+    const inv = claveNumero(v.nInventario);
+    filas.push({ ...nuevoActivoFila(v), id, n_inventario: id ? (/^\d+$/.test(inv) ? inv : num) : "" });
+  }
+  return { filas, invalidas, duplicados, vacias };
+}

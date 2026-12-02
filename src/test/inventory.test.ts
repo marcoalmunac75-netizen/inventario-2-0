@@ -44,3 +44,13 @@ describe("nuevo activo", () => {
     expect(r.fecha_entrega).toBe("2026-01-02");
   });
 });
+
+import { prepararReemplazo, construirHoja } from "@/lib/importar";
+describe("reemplazo de inventario", () => {
+  it("conserva IDs y descarta duplicados", () => {
+    const hoja = construirHoja("x", [["ID ACTIVO", "TIPO", "N° DE SERIE"], ["ACT-0001", "notebook", "A1"], ["ACT-0001", "monitor", "B2"], ["", "monitor", "A1"], ["", "monitor", "C3"]], 1);
+    const r = prepararReemplazo(hoja, { id: 0, tipo: 1, serie: 2 });
+    expect(r.filas.map((f) => f.id)).toEqual(["ACT-0001", ""]);
+    expect(r.duplicados).toBe(2);
+  });
+});

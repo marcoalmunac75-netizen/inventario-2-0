@@ -260,3 +260,16 @@ export function toCsv(list: Activo[]): string {
     ...list.map((a) => COLUMNAS.map((c) => esc(a[c.key])).join(";")),
   ].join("\n");
 }
+
+/** Reemplaza todo el inventario (solo admin). La base guarda antes un respaldo completo. */
+export function useReemplazarInventario() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (filas: Record<string, string>[]) => {
+      const { data, error } = await supabase.rpc("reemplazar_inventario", { nuevos: filas });
+      if (error) throw error;
+      return data as { respaldo_id: number; anteriores: number; nuevos: number };
+    },
+    onSettled: () => qc.invalidateQueries(),
+  });
+}

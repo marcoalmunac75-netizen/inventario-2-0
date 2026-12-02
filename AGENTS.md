@@ -13,3 +13,4 @@
 - Inventory data lives in the Lovable Cloud `activos` table and is read/written only through hooks in `src/lib/inventory.ts`; never bundle the real spreadsheet in the app, since it contains personal data.
 - Access is enforced in the database: company-domain users read, `admin` role (in `user_roles`) writes; UI hiding of edit controls is cosmetic only.
 - All app pages live under `src/routes/_authenticated/`; only `/auth` and `/reset-password` are public.
+- Full inventory replacement goes only through the `reemplazar_inventario` DB function, which checks admin and snapshots all rows into `activos_respaldos` in the same transaction; why: atomic, nothing changes if it fails.

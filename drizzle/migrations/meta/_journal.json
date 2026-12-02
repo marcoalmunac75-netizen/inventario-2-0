@@ -15,6 +15,13 @@
       "when": 1795193047286,
       "tag": "0001_add_activo_eventos_history",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796212512945,
+      "tag": "0002_reemplazar_inventario",
+      "breakpoints": true
     }
   ]
 }
