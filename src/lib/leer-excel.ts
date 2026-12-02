@@ -28,15 +28,15 @@ function textoCelda(cell: XLSXType.CellObject | undefined): Celda {
   return String(cell.v);
 }
 
-function gridDeHoja(ws: XLSXType.WorkSheet): Celda[][] {
+function gridDeHoja(XLSX: typeof XLSXType, ws: XLSXType.WorkSheet): Celda[][] {
   const ref = ws["!ref"] as string | undefined;
   if (!ref) return [];
-  const rango = XLSXType.utils.decode_range(ref);
+  const rango = XLSX.utils.decode_range(ref);
   const grid: Celda[][] = [];
   for (let r = rango.s.r; r <= rango.e.r; r++) {
     const fila: Celda[] = [];
     for (let c = rango.s.c; c <= rango.e.c; c++) {
-      fila.push(textoCelda(ws[XLSXType.utils.encode_cell({ r, c })] as XLSXType.CellObject | undefined));
+      fila.push(textoCelda(ws[XLSX.utils.encode_cell({ r, c })] as XLSXType.CellObject | undefined));
     }
     grid.push(fila);
   }
@@ -56,7 +56,7 @@ export async function leerArchivo(file: File): Promise<HojaCruda[]> {
 
   const hojas = libro.SheetNames.map((nombre) => ({
     nombre,
-    grid: gridDeHoja(libro.Sheets[nombre] as XLSXType.WorkSheet),
+    grid: gridDeHoja(XLSX, libro.Sheets[nombre] as XLSXType.WorkSheet),
   })).filter((h) => h.grid.length > 0);
 
   if (!hojas.length) throw new Error("El archivo no tiene filas con datos.");
