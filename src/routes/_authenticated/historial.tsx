@@ -1,7 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { History, Search } from "lucide-react";
+import { FileSignature, History, Search } from "lucide-react";
 import { PageTitle } from "@/components/AppHeader";
 import { EstadoBadge } from "@/components/EstadoBadge";
 import { Input } from "@/components/ui/input";
@@ -139,7 +139,12 @@ function Historial() {
                     {sel.usuario || "Sin usuario"} · {sel.area || "Sin área"} · {sel.ubicacion || "Sin ubicación"} · {sel.empresa || "Sin empresa"}
                   </p>
                 </div>
-                <EstadoBadge estado={sel.estado} />
+                <div className="flex items-center gap-2">
+                  <EstadoBadge estado={sel.estado} />
+                  <Link to="/acta" search={{ id: sel.id }} className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium hover:bg-muted">
+                    <FileSignature className="h-3.5 w-3.5" /> Acta de entrega
+                  </Link>
+                </div>
               </div>
 
               <ol className="mt-4 space-y-4">

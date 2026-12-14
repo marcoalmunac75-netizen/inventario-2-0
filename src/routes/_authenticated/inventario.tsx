@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { Search, Trash2, UserPen } from "lucide-react";
+import { FileSignature, Search, Trash2, UserPen } from "lucide-react";
 import { ActualizarUsuarioDialog } from "@/components/ActualizarUsuarioDialog";
 import { toast } from "sonner";
 import { PageTitle } from "@/components/AppHeader";
@@ -130,6 +130,11 @@ function Inventario() {
                     <>
                       <Button variant="ghost" size="icon" aria-label={`Actualizar usuario de ${a.id}`} title="Actualizar usuario" onClick={() => setEditar(a)}>
                         <UserPen className="h-4 w-4 text-primary" />
+                      </Button>
+                      <Button variant="ghost" size="icon" asChild>
+                        <Link to="/acta" search={{ id: a.id }} aria-label={`Acta de entrega de ${a.id}`} title="Acta de entrega">
+                          <FileSignature className="h-4 w-4 text-primary" />
+                        </Link>
                       </Button>
                       <Button
                         variant="ghost"

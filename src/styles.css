@@ -122,3 +122,19 @@
     @apply bg-primary text-primary-foreground hover:bg-primary;
   }
 }
+
+/* Acta de entrega: hoja carta con márgenes al imprimir o guardar como PDF */
+@page {
+  size: letter;
+  margin: 18mm 16mm;
+}
+@media print {
+  html,
+  body {
+    background: #fff !important;
+  }
+  .acta-doc {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

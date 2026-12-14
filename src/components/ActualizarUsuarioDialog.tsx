@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +12,7 @@ export function ActualizarUsuarioDialog({ activo, usuarios, onClose }: { activo:
   const [area, setArea] = useState("");
   const [responsable, setResponsable] = useState("");
   const upd = useUpdateUsuario();
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (activo) {
@@ -26,7 +28,13 @@ export function ActualizarUsuarioDialog({ activo, usuarios, onClose }: { activo:
     upd.mutate(
       { id: activo.id, usuario: usuario.trim().toUpperCase(), area: area.trim().toUpperCase(), responsable: responsable.trim().toUpperCase() },
       {
-        onSuccess: () => { toast.success(`Usuario de ${activo.id} actualizado`); onClose(); },
+        onSuccess: () => {
+          const id = activo.id;
+          toast.success(`Usuario de ${id} actualizado`, {
+            action: { label: "Generar acta", onClick: () => navigate({ to: "/acta", search: { id } }) },
+          });
+          onClose();
+        },
         onError: () => toast.error("No se pudo actualizar el usuario"),
       },
     );

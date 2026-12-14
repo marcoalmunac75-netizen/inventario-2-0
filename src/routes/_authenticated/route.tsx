@@ -47,11 +47,15 @@ function AuthenticatedLayout() {
 
   return (
     <div className="min-h-screen">
-      <AppHeader />
-      <main className="mx-auto max-w-6xl px-4 py-6">
+      <div className="print:hidden">
+        <AppHeader />
+      </div>
+      <main className="mx-auto max-w-6xl px-4 py-6 print:max-w-none print:p-0">
         <Outlet />
       </main>
-      <AsistenteChat />
+      <div className="print:hidden">
+        <AsistenteChat />
+      </div>
     </div>
   );
 }
