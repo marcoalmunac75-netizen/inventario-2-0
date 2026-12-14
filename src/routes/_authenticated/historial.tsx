@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { History, Search } from "lucide-react";
 import { PageTitle } from "@/components/AppHeader";
 import { EstadoBadge } from "@/components/EstadoBadge";
@@ -17,6 +17,8 @@ export const Route = createFileRoute("/_authenticated/historial")({
       { property: "og:description", content: "Busca un equipo y revisa sus entregas y cambios de estado a lo largo del tiempo." },
     ],
   }),
+  validateSearch: (search: Record<string, unknown>): { id?: string } =>
+    typeof search["id"] === "string" && search["id"] ? { id: search["id"] } : {},
   component: Historial,
 });
 
@@ -46,6 +48,15 @@ function Historial() {
   const list = useInventory();
   const [q, setQ] = useState("");
   const [sel, setSel] = useState<Activo | null>(null);
+  const { id } = Route.useSearch();
+  useEffect(() => {
+    if (!id) return;
+    const a = list.find((x) => x.id === id);
+    if (a) {
+      setQ(id);
+      setSel(a);
+    }
+  }, [id, list]);
 
   const resultados = useMemo(() => {
     const s = q.trim().toLowerCase();
