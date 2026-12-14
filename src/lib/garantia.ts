@@ -135,13 +135,18 @@ export interface PropuestaGarantia {
   serieExcel: string;
   serieSistema: string;
   actual: string;
+  /** Tipo, marca, modelo y usuario según la planilla, para reconocer el equipo. */
+  descripcion: string;
   motivo: "actualizar" | "igual" | "serie-distinta" | "no-existe" | "sin-fecha";
 }
 
 type Celda = string | number | boolean | null | undefined;
 type ActivoMin = { id: string; serie: string; garantia: string };
 
-const encabezado = (v: Celda) => sinTildes(String(v ?? "")).replace(/\s+/g, " ").trim();
+const encabezado = (v: Celda) =>
+  sinTildes(String(v ?? ""))
+    .replace(/\s+/g, " ")
+    .trim();
 
 /**
  * Busca en las hojas del Excel la que tiene "ID ACTIVO" y "TERMINO DE GARANTIA", y propone
@@ -161,6 +166,9 @@ export function proponerGarantias(
       );
       if (cId < 0 || cTerm < 0) continue;
       const cSerie = cab.findIndex((c) => c.includes("SERIE"));
+      const cols = ["TIPO DE ACTIVO", "MARCA", "MODELO", "USUARIO"]
+        .map((n) => cab.indexOf(n))
+        .filter((i) => i >= 0);
       const porId = new Map(activos.map((a) => [a.id.toUpperCase(), a]));
       const vistos = new Set<string>();
       const propuestas: PropuestaGarantia[] = [];
@@ -174,7 +182,12 @@ export function proponerGarantias(
         const fecha = leerTerminoGarantia(texto);
         const serieExcel = cSerie >= 0 ? String(r[cSerie] ?? "").trim() : "";
         const a = porId.get(id);
+        const descripcion = cols
+          .map((i) => String(r[i] ?? "").trim())
+          .filter((v) => v && !/^SIN INFORMACI/.test(sinTildes(v)))
+          .join(" · ");
         const base = {
+          descripcion,
           id,
           fecha,
           texto,
@@ -183,8 +196,8 @@ export function proponerGarantias(
           actual: a?.garantia ?? "",
         };
         let motivo: PropuestaGarantia["motivo"];
-        if (!fecha) motivo = "sin-fecha";
-        else if (!a) motivo = "no-existe";
+        if (!a) motivo = "no-existe";
+        else if (!fecha) motivo = "sin-fecha";
         else if (
           serieNormal(serieExcel) &&
           serieNormal(a.serie) &&

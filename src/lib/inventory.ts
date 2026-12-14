@@ -187,6 +187,36 @@ export function useActualizarGarantias() {
   });
 }
 
+/**
+ * Agrega activos conservando el ID y N° de inventario que traen (la base solo asigna uno
+ * nuevo cuando el ID viene vacío). Cada alta queda anotada en el historial.
+ */
+export function useAgregarActivos() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (filas: (Insert & { id: string })[]) => {
+      const fallidos: string[] = [];
+      let agregados = 0;
+      for (let i = 0; i < filas.length; i += 50) {
+        const lote = filas.slice(i, i + 50);
+        const { error } = await supabase.from("activos").insert(lote);
+        if (!error) {
+          agregados += lote.length;
+          continue;
+        }
+        // Si el lote falla, se reintenta de a uno para no perder los que sí se pueden agregar.
+        for (const f of lote) {
+          const r = await supabase.from("activos").insert(f);
+          if (r.error) fallidos.push(f.id);
+          else agregados++;
+        }
+      }
+      return { agregados, fallidos };
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ACTIVOS_KEY }),
+  });
+}
+
 export function useRemoveActivo() {
   const qc = useQueryClient();
   return useMutation({

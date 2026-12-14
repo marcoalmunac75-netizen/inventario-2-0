@@ -1,7 +1,14 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { FileSpreadsheet, Loader2, ShieldAlert, ShieldCheck, ShieldOff } from "lucide-react";
+import {
+  Download,
+  FileSpreadsheet,
+  Loader2,
+  ShieldAlert,
+  ShieldCheck,
+  ShieldOff,
+} from "lucide-react";
 import { PageTitle, StatCard } from "@/components/AppHeader";
 import { EstadoBadge } from "@/components/EstadoBadge";
 import { Button } from "@/components/ui/button";
@@ -169,7 +176,7 @@ const MOTIVOS: Record<PropuestaGarantia["motivo"], string> = {
   igual: "Ya estaban al día",
   "serie-distinta": "N° de serie no coincide (no se tocan)",
   "no-existe": "ID no existe en el sistema",
-  "sin-fecha": "Sin fecha en la planilla",
+  "sin-fecha": "Sin fecha en la planilla (no se tocan)",
 };
 
 function CargarDesdeExcel({ activos }: { activos: Activo[] }) {
@@ -297,8 +304,46 @@ function CargarDesdeExcel({ activos }: { activos: Activo[] }) {
               </summary>
               <ul className="mt-2 space-y-1">
                 {porMotivo["serie-distinta"].map((p) => (
-                  <li key={p.id} className="font-mono text-xs">
-                    {p.id}: planilla "{p.serieExcel}" · sistema "{p.serieSistema}"
+                  <li key={p.id} className="text-xs">
+                    <span className="font-mono">{p.id}</span>{" "}
+                    {p.descripcion && `· ${p.descripcion}`}
+                    <div className="font-mono text-muted-foreground">
+                      planilla "{p.serieExcel}" · sistema "{p.serieSistema}"
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+
+          {porMotivo["no-existe"].length > 0 && (
+            <details className="rounded-lg border p-3 text-sm">
+              <summary className="cursor-pointer font-medium">
+                Revisar {porMotivo["no-existe"].length} que no existen en el sistema
+              </summary>
+              <p className="mt-2 text-xs text-muted-foreground">
+                Están en la planilla pero no en el inventario. Para agregarlos con su mismo ID y su
+                fecha de garantía, usa el botón <b>"Agregar faltantes"</b> en Inventario con esta
+                misma planilla.
+              </p>
+              <div className="mt-2 flex justify-end">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => descargarCsv(porMotivo["no-existe"], "ids-que-no-existen.csv")}
+                >
+                  <Download className="h-3.5 w-3.5" /> Descargar lista
+                </Button>
+              </div>
+              <ul className="mt-2 max-h-72 divide-y overflow-y-auto">
+                {porMotivo["no-existe"].map((p) => (
+                  <li key={p.id} className="py-1.5">
+                    <span className="font-mono text-xs">{p.id}</span> ·{" "}
+                    {p.descripcion || "sin datos"}
+                    <div className="text-xs text-muted-foreground">
+                      Serie {p.serieExcel || "—"} · garantía{" "}
+                      {p.fecha ? formatFecha(p.fecha) : "sin fecha"}
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -343,4 +388,21 @@ function CargarDesdeExcel({ activos }: { activos: Activo[] }) {
       )}
     </div>
   );
+}
+
+/** Descarga la lista como CSV (separado por ; para que Excel en español lo abra en columnas). */
+function descargarCsv(filas: PropuestaGarantia[], nombre: string) {
+  const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
+  const lineas = [
+    ["ID ACTIVO", "EQUIPO", "N° DE SERIE", "TÉRMINO DE GARANTÍA (planilla)"].map(esc).join(";"),
+    ...filas.map((p) => [p.id, p.descripcion, p.serieExcel, p.texto].map(esc).join(";")),
+  ];
+  const url = URL.createObjectURL(
+    new Blob(["\uFEFF" + lineas.join("\r\n")], { type: "text/csv;charset=utf-8" }),
+  );
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nombre;
+  a.click();
+  URL.revokeObjectURL(url);
 }

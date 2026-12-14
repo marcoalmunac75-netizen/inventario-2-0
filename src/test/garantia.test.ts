@@ -75,6 +75,7 @@ describe("proponerGarantias", () => {
     ["ACT-0007", "SJX3244", "", "SIN INFORMACIÓN"],
     ["ACT-0008", "OTRASERIE", "", "EXPIRÓ MARZO 01, 2022"],
     ["ACT-0999", "X", "", "VIGENTE ENERO 1, 2030"],
+    ["ACT-0998", "Y", "", "SIN INFORMACIÓN"],
     ["ACT-0010", "9F5RL94", "", "EXPIRÓ JUNIO 16, 2026"],
   ];
   const activos = [
@@ -99,9 +100,11 @@ describe("proponerGarantias", () => {
       "ACT-0007": "sin-fecha",
       "ACT-0008": "serie-distinta",
       "ACT-0999": "no-existe",
+      "ACT-0998": "no-existe",
       "ACT-0010": "igual",
     });
     expect(r!.propuestas[0]!.fecha).toBe("2027-01-29");
+    expect(r!.propuestas.find((p) => p.id === "ACT-0999")?.serieExcel).toBe("X");
   });
   it("null si ninguna hoja trae la columna", () => {
     expect(

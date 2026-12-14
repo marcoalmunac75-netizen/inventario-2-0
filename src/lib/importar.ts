@@ -118,9 +118,13 @@ export function claveNumero(s: string): string {
   return t ? t.toUpperCase() : "";
 }
 
-/** Series con espacios o guantes distintos se consideran la misma. */
+/** Valores de relleno que no identifican un equipo ("SIN INFORMACIÓN", "N/A", "S/N"…). */
+const SERIE_VACIA = /^(SININFO\w*|NA|NOAPLICA|SN|SINSERIE|SINNUMERO|NOTIENE|NOREGISTRA|0+|X+)$/;
+
+/** Series con espacios o guiones distintos se consideran la misma. Las de relleno no cuentan. */
 export function claveSerie(s: string): string {
-  return quitarAcentos(s).toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const k = quitarAcentos(s).toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return SERIE_VACIA.test(k) ? "" : k;
 }
 
 export interface Indice {
@@ -399,11 +403,57 @@ export function prepararReemplazo(hoja: Hoja, mapeo: Mapeo): Reemplazo {
     const clave = claveFila(v);
     const num = v.id ? claveNumero(v.id) : "";
     const id = /^\d+$/.test(num) ? `ACT-${num.padStart(4, "0")}` : "";
-    if ((clave && vistos.has(clave)) || (id && ids.has(id))) { duplicados++; continue; }
+    // Con ID propio, solo es duplicado si el ID se repite: dos IDs distintos son dos registros,
+    // aunque compartan serie (eso se avisa aparte, no se descarta).
+    if (id ? ids.has(id) : clave && vistos.has(clave)) { duplicados++; continue; }
     if (clave) vistos.add(clave);
     if (id) ids.add(id);
     const inv = claveNumero(v.nInventario);
     filas.push({ ...nuevoActivoFila(v), id, n_inventario: id ? (/^\d+$/.test(inv) ? inv : num) : "" });
   }
   return { filas, invalidas, duplicados, vacias };
+}
+
+export interface Faltantes {
+  /** Filas cuyo ID no está en el sistema, listas para insertar con su mismo ID. */
+  filas: FilaReemplazo[];
+  /** ID nuevo → ID (de la planilla o del sistema) que ya usa la misma serie. */
+  serieRepetida: Record<string, string>;
+  /** IDs que están en el sistema pero no en la planilla (no se tocan). */
+  soloEnSistema: string[];
+  /** Filas sin ID ACTIVO reconocible (no se agregan). */
+  sinId: number;
+}
+
+/**
+ * Compara la planilla con el inventario y devuelve solo los equipos que faltan, con su ID.
+ * `garantias` (ID → AAAA-MM-DD) reemplaza el texto de la columna Garantía cuando hay fecha.
+ */
+export function prepararFaltantes(hoja: Hoja, mapeo: Mapeo, existentes: Activo[], garantias: Record<string, string> = {}): Faltantes {
+  const { filas } = prepararReemplazo(hoja, mapeo);
+  const enSistema = new Set(existentes.map((a) => a.id.trim().toUpperCase()));
+  const enPlanilla = new Set(filas.map((f) => f.id).filter(Boolean));
+  const seriePorId = new Map<string, string>();
+  for (const a of existentes) {
+    const k = claveSerie(a.serie);
+    if (k && !seriePorId.has(k)) seriePorId.set(k, a.id);
+  }
+  for (const f of filas) {
+    const k = claveSerie(f.serie);
+    if (k && f.id && !seriePorId.has(k)) seriePorId.set(k, f.id);
+  }
+  const nuevas = filas
+    .filter((f) => f.id && !enSistema.has(f.id))
+    .map((f) => (garantias[f.id] ? { ...f, garantia: garantias[f.id]! } : f));
+  const serieRepetida: Record<string, string> = {};
+  for (const f of nuevas) {
+    const otro = seriePorId.get(claveSerie(f.serie));
+    if (otro && otro !== f.id) serieRepetida[f.id] = otro;
+  }
+  return {
+    filas: nuevas,
+    serieRepetida,
+    soloEnSistema: existentes.map((a) => a.id).filter((id) => !enPlanilla.has(id.trim().toUpperCase())),
+    sinId: filas.filter((f) => !f.id).length,
+  };
 }

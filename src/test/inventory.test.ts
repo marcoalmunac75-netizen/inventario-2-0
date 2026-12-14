@@ -25,14 +25,18 @@ describe("fechas de la planilla", () => {
 });
 
 describe("acceso solo para correos de la empresa", () => {
-  it("acepta @grupocabal.cl", () => expect(isCompanyEmail("marco.almuna@grupocabal.cl")).toBe(true));
+  it("acepta @grupocabal.cl", () =>
+    expect(isCompanyEmail("marco.almuna@grupocabal.cl")).toBe(true));
   it("rechaza otros dominios", () => expect(isCompanyEmail("alguien@gmail.com")).toBe(false));
-  it("rechaza subdominios falsos", () => expect(isCompanyEmail("x@grupocabal.cl.evil.com")).toBe(false));
+  it("rechaza subdominios falsos", () =>
+    expect(isCompanyEmail("x@grupocabal.cl.evil.com")).toBe(false));
 });
 
 describe("exportar por empresa", () => {
   it("genera un nombre de archivo seguro desde el nombre de la empresa", () => {
-    expect(slugEmpresa("COMPAÑÍA DE COMBUSTIBLE CABAL S.A.")).toBe("compania-de-combustible-cabal-s-a");
+    expect(slugEmpresa("COMPAÑÍA DE COMBUSTIBLE CABAL S.A.")).toBe(
+      "compania-de-combustible-cabal-s-a",
+    );
     expect(slugEmpresa("VIS SPA")).toBe("vis-spa");
   });
 });
@@ -48,9 +52,76 @@ describe("nuevo activo", () => {
 import { prepararReemplazo, construirHoja } from "@/lib/importar";
 describe("reemplazo de inventario", () => {
   it("conserva IDs y descarta duplicados", () => {
-    const hoja = construirHoja("x", [["ID ACTIVO", "TIPO", "N° DE SERIE"], ["ACT-0001", "notebook", "A1"], ["ACT-0001", "monitor", "B2"], ["", "monitor", "A1"], ["", "monitor", "C3"]], 1);
+    const hoja = construirHoja(
+      "x",
+      [
+        ["ID ACTIVO", "TIPO", "N° DE SERIE"],
+        ["ACT-0001", "notebook", "A1"],
+        ["ACT-0001", "monitor", "B2"],
+        ["", "monitor", "A1"],
+        ["", "monitor", "C3"],
+      ],
+      1,
+    );
     const r = prepararReemplazo(hoja, { id: 0, tipo: 1, serie: 2 });
     expect(r.filas.map((f) => f.id)).toEqual(["ACT-0001", ""]);
     expect(r.duplicados).toBe(2);
+  });
+});
+
+import { claveSerie, prepararFaltantes } from "@/lib/importar";
+import type { Activo } from "@/lib/inventory";
+describe("agregar faltantes", () => {
+  it("las series de relleno no identifican un equipo", () => {
+    expect(claveSerie("SIN INFORMACIÓN")).toBe("");
+    expect(claveSerie("N/A")).toBe("");
+    expect(claveSerie(" 9km3-l73")).toBe("9KM3L73");
+  });
+
+  it("dos IDs distintos con serie de relleno son dos equipos", () => {
+    const hoja = construirHoja(
+      "x",
+      [
+        ["ID ACTIVO", "TIPO", "N° DE SERIE"],
+        ["ACT-0141", "impresora", "SIN INFORMACIÓN"],
+        ["ACT-0147", "impresora", "SIN INFORMACIÓN"],
+        ["ACT-0075", "ups", "N/A"],
+        ["ACT-0076", "ups", "N/A"],
+      ],
+      1,
+    );
+    expect(prepararReemplazo(hoja, { id: 0, tipo: 1, serie: 2 }).filas.map((f) => f.id)).toEqual([
+      "ACT-0141",
+      "ACT-0147",
+      "ACT-0075",
+      "ACT-0076",
+    ]);
+  });
+
+  it("devuelve solo los que faltan, con su ID, y avisa series repetidas", () => {
+    const hoja = construirHoja(
+      "x",
+      [
+        ["ID ACTIVO", "TIPO", "N° DE SERIE", "GARANTÍA"],
+        ["ACT-0005", "notebook", "7F4NNB4", "SI"],
+        ["ACT-0026", "notebook", "7F4NNB4", "SI"],
+        ["ACT-0147", "impresora", "SIN INFORMACIÓN", ""],
+        ["ACT-0200", "monitor", "ZZ9", ""],
+      ],
+      1,
+    );
+    const existentes = [
+      { id: "ACT-0005", serie: "7F4NNB4" },
+      { id: "ACT-0200", serie: "ZZ9" },
+      { id: "ACT-0400", serie: "Q" },
+    ].map((a) => ({ ...a, nInventario: "" }) as Activo);
+    const r = prepararFaltantes(hoja, { id: 0, tipo: 1, serie: 2, garantia: 3 }, existentes, {
+      "ACT-0026": "2027-01-29",
+    });
+    expect(r.filas.map((f) => f.id)).toEqual(["ACT-0026", "ACT-0147"]);
+    expect(r.filas[0]!.garantia).toBe("2027-01-29");
+    expect(r.filas[0]!.n_inventario).toBe("26");
+    expect(r.serieRepetida).toEqual({ "ACT-0026": "ACT-0005" });
+    expect(r.soloEnSistema).toEqual(["ACT-0400"]);
   });
 });

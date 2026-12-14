@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { COLUMNAS, ESTADOS, distinct, formatFecha, useRemoveActivo, useUpdateEstado, useInventory, type Activo } from "@/lib/inventory";
 import { useIsAdmin } from "@/lib/auth";
+import { AgregarFaltantesDialog } from "@/components/AgregarFaltantesDialog";
 import { ReemplazarBaseDialog } from "@/components/ReemplazarBaseDialog";
 
 export const Route = createFileRoute("/_authenticated/inventario")({
@@ -70,7 +71,7 @@ function Inventario() {
       <PageTitle
         title="Inventario"
         subtitle={`${filtered.length} de ${list.length} activos`}
-        action={isAdmin ? <div className="flex flex-wrap gap-2"><ReemplazarBaseDialog /><Button asChild><Link to="/nuevo">Nuevo activo</Link></Button></div> : undefined}
+        action={isAdmin ? <div className="flex flex-wrap gap-2"><AgregarFaltantesDialog /><ReemplazarBaseDialog /><Button asChild><Link to="/nuevo">Nuevo activo</Link></Button></div> : undefined}
       />
       <div className="panel mb-4 grid gap-3 md:grid-cols-2 lg:grid-cols-5">
         <div className="relative lg:col-span-1">
