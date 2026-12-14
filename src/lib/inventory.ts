@@ -217,6 +217,37 @@ export function useAgregarActivos() {
   });
 }
 
+/** Aplica correcciones de datos: un update por activo, solo con los campos que cambian. */
+export function useCorregirActivos() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      grupos,
+      onProgreso,
+    }: {
+      grupos: { id: string; cambios: Record<string, string> }[];
+      onProgreso?: (hechos: number) => void;
+    }) => {
+      const fallidos: string[] = [];
+      let hechos = 0;
+      for (let i = 0; i < grupos.length; i += 5) {
+        await Promise.all(
+          grupos.slice(i, i + 5).map(async ({ id, cambios }) => {
+            const { error } = await supabase
+              .from("activos")
+              .update(cambios as Database["public"]["Tables"]["activos"]["Update"])
+              .eq("id", id);
+            if (error) fallidos.push(id);
+            onProgreso?.(++hechos);
+          }),
+        );
+      }
+      return { corregidos: grupos.length - fallidos.length, fallidos };
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ACTIVOS_KEY }),
+  });
+}
+
 export function useRemoveActivo() {
   const qc = useQueryClient();
   return useMutation({
