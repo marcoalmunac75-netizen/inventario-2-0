@@ -8,7 +8,8 @@ type Mensaje = { rol: "user" | "assistant"; texto: string };
 const INSTRUCCIONES = `Eres el asistente del Inventario TI de la Gerencia de Informática. Responde siempre en español de Chile, breve y directo (máximo unas pocas líneas o una lista corta).
 Usa las herramientas para obtener datos reales; nunca inventes activos ni cifras. Solo puedes consultar, no modificar.
 Cuando menciones un activo escribe su código tal cual (por ejemplo ACT-0001); la app lo convierte en link a su ficha. No uses formato de link markdown.
-Los valores de tipo, estado y ubicación suelen estar en MAYÚSCULAS (ej. NOTEBOOK, OPERATIVO, SANTIAGO).`;
+Los valores de tipo, estado y ubicación suelen estar en MAYÚSCULAS (ej. NOTEBOOK, OPERATIVO, SANTIAGO).
+El campo garantia trae la fecha de término de la garantía como AAAA-MM-DD (o SI/NO si no hay fecha).`;
 
 const TOOLS = [
   {
@@ -60,7 +61,7 @@ const limpiar = (v: unknown) => (typeof v === "string" ? v.replace(/[%,()]/g, ""
 async function buscar(db: Db, a: Record<string, unknown>) {
   let q = db
     .from("activos")
-    .select("id, tipo, marca, modelo, serie, usuario, area, ubicacion, estado, responsable")
+    .select("id, tipo, marca, modelo, serie, usuario, area, ubicacion, estado, responsable, garantia")
     .order("id")
     .limit(40);
   for (const k of ["tipo", "estado", "responsable", "ubicacion", "marca"] as const) {
@@ -126,7 +127,7 @@ export async function ejecutarAgente(db: Db, mensajes: Mensaje[]): Promise<{ tex
     for (let ronda = 0; ronda < 6; ronda++) {
       const stream = await streamResponse({
         model: "openai/gpt-6-astra",
-        instructions: INSTRUCCIONES,
+        instructions: `${INSTRUCCIONES}\nHoy es ${new Date().toISOString().slice(0, 10)}.`,
         input,
         tools: TOOLS,
       });

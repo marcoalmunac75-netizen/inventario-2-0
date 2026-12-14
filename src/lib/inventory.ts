@@ -161,6 +161,32 @@ export function useUpdateUsuario() {
   });
 }
 
+/**
+ * Guarda la fecha de término de garantía (AAAA-MM-DD) de varios activos. Solo toca el campo
+ * `garantia`; las políticas de la base de datos dejan escribir únicamente a administradores.
+ */
+export function useActualizarGarantias() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ cambios, onProgreso }: { cambios: { id: string; garantia: string }[]; onProgreso?: (hechos: number) => void }) => {
+      const fallidos: string[] = [];
+      let hechos = 0;
+      // De a 5 en paralelo para no saturar la base de datos.
+      for (let i = 0; i < cambios.length; i += 5) {
+        await Promise.all(
+          cambios.slice(i, i + 5).map(async ({ id, garantia }) => {
+            const { error } = await supabase.from("activos").update({ garantia }).eq("id", id);
+            if (error) fallidos.push(id);
+            onProgreso?.(++hechos);
+          }),
+        );
+      }
+      return { actualizados: cambios.length - fallidos.length, fallidos };
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ACTIVOS_KEY }),
+  });
+}
+
 export function useRemoveActivo() {
   const qc = useQueryClient();
   return useMutation({

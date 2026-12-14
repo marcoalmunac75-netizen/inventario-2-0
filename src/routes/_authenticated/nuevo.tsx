@@ -30,7 +30,7 @@ const empty: NuevoActivo = {
   ubicacion: "SANTIAGO",
   estado: "EQUIPO NUEVO",
   fechaEntrega: "",
-  garantia: "SI",
+  garantia: "",
   so: "",
   ram: "",
   disco: "",
@@ -82,7 +82,7 @@ function Nuevo() {
           <Field label="Marca *"><Input id="marca" value={form.marca} onChange={upper("marca")} placeholder="DELL" /></Field>
           <Field label="Modelo"><Input id="modelo" value={form.modelo} onChange={upper("modelo")} placeholder="LATITUDE 3440" /></Field>
           <Field label="N° de serie *"><Input id="serie" value={form.serie} onChange={upper("serie")} /></Field>
-          <Field label="Garantía">{sel("garantia", ["SI", "NO"])}</Field>
+          <Field label="Término de garantía"><Input id="garantia" type="date" value={form.garantia} onChange={(e) => set("garantia", e.target.value)} title="Déjalo vacío si el equipo no tiene garantía" /></Field>
         </Section>
         <Section title="Asignación">
           <Field label="Usuario"><Input id="usuario" list="usuarios" value={form.usuario} onChange={upper("usuario")} /></Field>

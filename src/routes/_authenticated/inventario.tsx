@@ -182,7 +182,7 @@ function Inventario() {
                 {COLUMNAS.filter((c) => c.key !== "id" && c.key !== "estado").map((c) => (
                   <div key={c.key}>
                     <dt className="text-xs text-muted-foreground">{c.label}</dt>
-                    <dd className="text-sm">{c.key === "fechaEntrega" ? formatFecha(detalle[c.key]) : detalle[c.key] || "—"}</dd>
+                    <dd className="text-sm">{c.key === "fechaEntrega" || c.key === "garantia" ? formatFecha(detalle[c.key]) : detalle[c.key] || "—"}</dd>
                   </div>
                 ))}
               </dl>
