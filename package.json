@@ -7,6 +7,8 @@
     "dev": "vite dev",
     "build": "vite build",
     "build:dev": "vite build --mode development",
+    "cf:build": "vite build && node scripts/cloudflare.mjs",
+    "cf:deploy": "wrangler deploy --config .output/server/wrangler.json",
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",

@@ -2,9 +2,12 @@ import qrcode from "qrcode-generator";
 
 /**
  * Dirección pública del sistema. Los QR impresos apuntan aquí, aunque se generen desde la
- * vista previa de Lovable. Si el sistema cambia de dominio, hay que cambiarla y reimprimir.
+ * vista previa de Lovable. En Cloudflare se define con la variable de compilación VITE_URL_PUBLICA.
+ * Si el sistema cambia de dirección, hay que reimprimir las etiquetas.
  */
-export const URL_PUBLICA = "https://inventario-2-0.lovable.app";
+export const URL_PUBLICA = (
+  (import.meta.env["VITE_URL_PUBLICA"] as string | undefined) || "https://inventario-2-0.lovable.app"
+).replace(/\/+$/, "");
 
 export const urlFicha = (id: string) => `${URL_PUBLICA}/equipo/${encodeURIComponent(id.trim())}`;
 
