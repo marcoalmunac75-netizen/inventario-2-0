@@ -48,6 +48,7 @@ vi.mock("@/integrations/supabase/client", () => ({
 
 import {
   ACTIVOS_KEY,
+  useRegistrarDevolucion,
   useAgregarActivos,
   useRemoveActivo,
   useUpdateEstado,
@@ -135,5 +136,21 @@ describe("cada modificación avisa por correo", () => {
     );
     expect(avisar).toHaveBeenCalledTimes(1);
     expect(avisar.mock.calls[0]![0]).toBe("2 equipos agregados al inventario");
+  });
+
+  it("devolución: un solo correo con el destino y estado de cada equipo", async () => {
+    const { result } = renderHook(() => useRegistrarDevolucion(), { wrapper: setup() });
+    await act(() =>
+      result.current.mutateAsync({
+        persona: "YENNY SAAVEDRA",
+        cambios: [
+          { id: "ACT-0006", usuario: "BACKUP INFORMATICA", area: "INFORMATICA", estado: "DAÑADO" },
+        ],
+      }),
+    );
+    expect(avisar).toHaveBeenCalledTimes(1);
+    expect(avisar).toHaveBeenCalledWith("Devolución de YENNY SAAVEDRA: 1 equipo", [
+      "ACT-0006 · NOTEBOOK DELL VOSTRO 3401 → BACKUP INFORMATICA · DAÑADO",
+    ]);
   });
 });

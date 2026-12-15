@@ -15,6 +15,8 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedActaRouteImport } from './routes/_authenticated/acta'
 import { Route as AuthenticatedCalidadRouteImport } from './routes/_authenticated/calidad'
+import { Route as AuthenticatedDevolucionRouteImport } from './routes/_authenticated/devolucion'
+import { Route as AuthenticatedEtiquetasRouteImport } from './routes/_authenticated/etiquetas'
 import { Route as AuthenticatedGarantiasRouteImport } from './routes/_authenticated/garantias'
 import { Route as AuthenticatedHistorialRouteImport } from './routes/_authenticated/historial'
 import { Route as AuthenticatedInventarioRouteImport } from './routes/_authenticated/inventario'
@@ -22,6 +24,7 @@ import { Route as AuthenticatedNuevoRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedRenovacionRouteImport } from './routes/_authenticated/renovacion'
 import { Route as AuthenticatedReportesRouteImport } from './routes/_authenticated/reportes'
 import { Route as AuthenticatedUsuariosRouteImport } from './routes/_authenticated/usuarios'
+import { Route as AuthenticatedEquipoIdRouteImport } from './routes/_authenticated/equipo.$id'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
@@ -50,6 +53,16 @@ const AuthenticatedActaRoute = AuthenticatedActaRouteImport.update({
 const AuthenticatedCalidadRoute = AuthenticatedCalidadRouteImport.update({
   id: '/calidad',
   path: '/calidad',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedDevolucionRoute = AuthenticatedDevolucionRouteImport.update({
+  id: '/devolucion',
+  path: '/devolucion',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedEtiquetasRoute = AuthenticatedEtiquetasRouteImport.update({
+  id: '/etiquetas',
+  path: '/etiquetas',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedGarantiasRoute = AuthenticatedGarantiasRouteImport.update({
@@ -87,6 +100,11 @@ const AuthenticatedUsuariosRoute = AuthenticatedUsuariosRouteImport.update({
   path: '/usuarios',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedEquipoIdRoute = AuthenticatedEquipoIdRouteImport.update({
+  id: '/equipo/$id',
+  path: '/equipo/$id',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
@@ -94,6 +112,8 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/acta': typeof AuthenticatedActaRoute
   '/calidad': typeof AuthenticatedCalidadRoute
+  '/devolucion': typeof AuthenticatedDevolucionRoute
+  '/etiquetas': typeof AuthenticatedEtiquetasRoute
   '/garantias': typeof AuthenticatedGarantiasRoute
   '/historial': typeof AuthenticatedHistorialRoute
   '/inventario': typeof AuthenticatedInventarioRoute
@@ -101,12 +121,15 @@ export interface FileRoutesByFullPath {
   '/renovacion': typeof AuthenticatedRenovacionRoute
   '/reportes': typeof AuthenticatedReportesRoute
   '/usuarios': typeof AuthenticatedUsuariosRoute
+  '/equipo/$id': typeof AuthenticatedEquipoIdRoute
 }
 export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/acta': typeof AuthenticatedActaRoute
   '/calidad': typeof AuthenticatedCalidadRoute
+  '/devolucion': typeof AuthenticatedDevolucionRoute
+  '/etiquetas': typeof AuthenticatedEtiquetasRoute
   '/garantias': typeof AuthenticatedGarantiasRoute
   '/historial': typeof AuthenticatedHistorialRoute
   '/inventario': typeof AuthenticatedInventarioRoute
@@ -115,6 +138,7 @@ export interface FileRoutesByTo {
   '/reportes': typeof AuthenticatedReportesRoute
   '/usuarios': typeof AuthenticatedUsuariosRoute
   '/': typeof AuthenticatedIndexRoute
+  '/equipo/$id': typeof AuthenticatedEquipoIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -123,6 +147,8 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/acta': typeof AuthenticatedActaRoute
   '/_authenticated/calidad': typeof AuthenticatedCalidadRoute
+  '/_authenticated/devolucion': typeof AuthenticatedDevolucionRoute
+  '/_authenticated/etiquetas': typeof AuthenticatedEtiquetasRoute
   '/_authenticated/garantias': typeof AuthenticatedGarantiasRoute
   '/_authenticated/historial': typeof AuthenticatedHistorialRoute
   '/_authenticated/inventario': typeof AuthenticatedInventarioRoute
@@ -131,6 +157,7 @@ export interface FileRoutesById {
   '/_authenticated/reportes': typeof AuthenticatedReportesRoute
   '/_authenticated/usuarios': typeof AuthenticatedUsuariosRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/_authenticated/equipo/$id': typeof AuthenticatedEquipoIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -140,6 +167,8 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/acta'
     | '/calidad'
+    | '/devolucion'
+    | '/etiquetas'
     | '/garantias'
     | '/historial'
     | '/inventario'
@@ -147,12 +176,15 @@ export interface FileRouteTypes {
     | '/renovacion'
     | '/reportes'
     | '/usuarios'
+    | '/equipo/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/auth'
     | '/reset-password'
     | '/acta'
     | '/calidad'
+    | '/devolucion'
+    | '/etiquetas'
     | '/garantias'
     | '/historial'
     | '/inventario'
@@ -161,6 +193,7 @@ export interface FileRouteTypes {
     | '/reportes'
     | '/usuarios'
     | '/'
+    | '/equipo/$id'
   id:
     | '__root__'
     | '/_authenticated'
@@ -168,6 +201,8 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/_authenticated/acta'
     | '/_authenticated/calidad'
+    | '/_authenticated/devolucion'
+    | '/_authenticated/etiquetas'
     | '/_authenticated/garantias'
     | '/_authenticated/historial'
     | '/_authenticated/inventario'
@@ -176,6 +211,7 @@ export interface FileRouteTypes {
     | '/_authenticated/reportes'
     | '/_authenticated/usuarios'
     | '/_authenticated/'
+    | '/_authenticated/equipo/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -228,6 +264,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCalidadRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/devolucion': {
+      id: '/_authenticated/devolucion'
+      path: '/devolucion'
+      fullPath: '/devolucion'
+      preLoaderRoute: typeof AuthenticatedDevolucionRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/etiquetas': {
+      id: '/_authenticated/etiquetas'
+      path: '/etiquetas'
+      fullPath: '/etiquetas'
+      preLoaderRoute: typeof AuthenticatedEtiquetasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/garantias': {
       id: '/_authenticated/garantias'
       path: '/garantias'
@@ -277,12 +327,21 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedUsuariosRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/equipo/$id': {
+      id: '/_authenticated/equipo/$id'
+      path: '/equipo/$id'
+      fullPath: '/equipo/$id'
+      preLoaderRoute: typeof AuthenticatedEquipoIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedActaRoute: typeof AuthenticatedActaRoute
   AuthenticatedCalidadRoute: typeof AuthenticatedCalidadRoute
+  AuthenticatedDevolucionRoute: typeof AuthenticatedDevolucionRoute
+  AuthenticatedEtiquetasRoute: typeof AuthenticatedEtiquetasRoute
   AuthenticatedGarantiasRoute: typeof AuthenticatedGarantiasRoute
   AuthenticatedHistorialRoute: typeof AuthenticatedHistorialRoute
   AuthenticatedInventarioRoute: typeof AuthenticatedInventarioRoute
@@ -291,11 +350,14 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedReportesRoute: typeof AuthenticatedReportesRoute
   AuthenticatedUsuariosRoute: typeof AuthenticatedUsuariosRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+  AuthenticatedEquipoIdRoute: typeof AuthenticatedEquipoIdRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedActaRoute: AuthenticatedActaRoute,
   AuthenticatedCalidadRoute: AuthenticatedCalidadRoute,
+  AuthenticatedDevolucionRoute: AuthenticatedDevolucionRoute,
+  AuthenticatedEtiquetasRoute: AuthenticatedEtiquetasRoute,
   AuthenticatedGarantiasRoute: AuthenticatedGarantiasRoute,
   AuthenticatedHistorialRoute: AuthenticatedHistorialRoute,
   AuthenticatedInventarioRoute: AuthenticatedInventarioRoute,
@@ -304,6 +366,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedReportesRoute: AuthenticatedReportesRoute,
   AuthenticatedUsuariosRoute: AuthenticatedUsuariosRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+  AuthenticatedEquipoIdRoute: AuthenticatedEquipoIdRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

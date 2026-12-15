@@ -338,6 +338,42 @@ export function useCorregirActivos() {
   });
 }
 
+/**
+ * Registra una devolución: cada equipo devuelto pasa al usuario y área de destino con el estado
+ * en que se recibió. Un update por equipo (queda en el historial) y un solo correo de resumen.
+ */
+export function useRegistrarDevolucion() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      persona,
+      cambios,
+    }: {
+      persona: string;
+      cambios: { id: string; usuario: string; area: string; estado: string }[];
+    }) => {
+      const fallidos: string[] = [];
+      for (const { id, ...campos } of cambios) {
+        const { error } = await supabase.from("activos").update(campos).eq("id", id);
+        if (error) fallidos.push(id);
+      }
+      const ok = cambios.filter((c) => !fallidos.includes(c.id));
+      if (ok.length) {
+        const cache = qc.getQueryData<Activo[]>(ACTIVOS_KEY) ?? [];
+        avisar(
+          `Devolución de ${persona}: ${ok.length} ${ok.length === 1 ? "equipo" : "equipos"}`,
+          ok.map((c) => {
+            const a = cache.find((x) => x.id === c.id);
+            return `${a ? describir(a) : c.id} → ${c.usuario} · ${c.estado}`;
+          }),
+        );
+      }
+      return { registrados: ok.length, fallidos };
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ACTIVOS_KEY }),
+  });
+}
+
 export function useRemoveActivo() {
   const qc = useQueryClient();
   return useMutation({

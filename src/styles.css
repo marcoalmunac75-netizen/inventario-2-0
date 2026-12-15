@@ -151,4 +151,14 @@
   .panel h2 {
     margin-bottom: 0.25rem;
   }
+  /* Etiquetas QR: cada hoja (o etiqueta de rollo) en su propia página */
+  .hoja-etiquetas,
+  .etiqueta-rollo {
+    break-after: page;
+    margin: 0 !important;
+  }
+  .hoja-etiquetas:last-child,
+  .etiqueta-rollo:last-child {
+    break-after: auto;
+  }
 }

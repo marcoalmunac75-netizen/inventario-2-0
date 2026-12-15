@@ -15,6 +15,8 @@ import {
   Sparkles,
   FileSignature,
   History,
+  QrCode,
+  PackageCheck,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -61,10 +63,22 @@ const gestion = [
     icon: FileSignature,
   },
   {
+    to: "/devolucion",
+    label: "Acta de devolución",
+    detalle: "Equipos que devuelve una persona",
+    icon: PackageCheck,
+  },
+  {
     to: "/historial",
     label: "Historial de activos",
     detalle: "Cambios de cada equipo",
     icon: History,
+  },
+  {
+    to: "/etiquetas",
+    label: "Etiquetas QR",
+    detalle: "Imprimir etiquetas para los equipos",
+    icon: QrCode,
   },
 ] as const;
 
