@@ -137,4 +137,18 @@
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
+  /* Reportes en PDF: conserva los colores y no corta un panel entre dos hojas */
+  body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .panel {
+    break-inside: avoid;
+    box-shadow: none !important;
+    margin-bottom: 0.75rem;
+    padding: 0.75rem 1rem !important;
+  }
+  .panel h2 {
+    margin-bottom: 0.25rem;
+  }
 }
