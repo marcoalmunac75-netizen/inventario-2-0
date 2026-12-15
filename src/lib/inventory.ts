@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { avisar } from "@/lib/alertas";
 import type { Database } from "@/integrations/supabase/types";
 
 /** Valores estandarizados tomados de la planilla "Inventario TI" de la Gerencia de Informática. */
@@ -29,7 +30,13 @@ export const ESTADOS = [
   "BAJA",
 ] as const;
 
-export const UBICACIONES = ["SANTIAGO", "BODEGA SANTIAGO", "ANTOFAGASTA", "CONCEPCION", "CALAMA"] as const;
+export const UBICACIONES = [
+  "SANTIAGO",
+  "BODEGA SANTIAGO",
+  "ANTOFAGASTA",
+  "CONCEPCION",
+  "CALAMA",
+] as const;
 
 export const EMPRESAS = [
   "CABAL SERVICIOS SPA",
@@ -106,7 +113,11 @@ async function fetchActivos(): Promise<Activo[]> {
   const out: Activo[] = [];
   const size = 1000;
   for (let from = 0; ; from += size) {
-    const { data, error } = await supabase.from("activos").select("*").order("id").range(from, from + size - 1);
+    const { data, error } = await supabase
+      .from("activos")
+      .select("*")
+      .order("id")
+      .range(from, from + size - 1);
     if (error) throw error;
     out.push(...data.map(fromRow));
     if (data.length < size) return out;
@@ -124,6 +135,12 @@ export function useInventoryStatus() {
   return useQuery({ queryKey: ACTIVOS_KEY, queryFn: fetchActivos });
 }
 
+/** "ACT-0001 · NOTEBOOK HP 240 G7" para los correos de alerta. */
+const describir = (a: Pick<Activo, "id" | "tipo" | "marca" | "modelo">) =>
+  `${a.id} · ${a.tipo} ${a.marca} ${a.modelo}`.trim();
+const enCache = (qc: ReturnType<typeof useQueryClient>, id: string) =>
+  qc.getQueryData<Activo[]>(ACTIVOS_KEY)?.find((a) => a.id === id);
+
 export function useAddActivo() {
   const qc = useQueryClient();
   return useMutation({
@@ -132,7 +149,15 @@ export function useAddActivo() {
       if (error) throw error;
       return fromRow(data);
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ACTIVOS_KEY }),
+    onSuccess: (a) => {
+      avisar(`Nuevo activo ${a.id}`, [
+        describir(a),
+        `Serie: ${a.serie || "—"}`,
+        `Usuario: ${a.usuario || "—"} · ${a.area || "—"}`,
+        `Estado: ${a.estado}`,
+      ]);
+      return qc.invalidateQueries({ queryKey: ACTIVOS_KEY });
+    },
   });
 }
 
@@ -144,7 +169,17 @@ export function useUpdateEstado() {
       if (error) throw error;
     },
     onMutate: ({ id, estado }) => {
-      qc.setQueryData<Activo[]>(ACTIVOS_KEY, (l) => l?.map((a) => (a.id === id ? { ...a, estado } : a)));
+      const antes = enCache(qc, id);
+      qc.setQueryData<Activo[]>(ACTIVOS_KEY, (l) =>
+        l?.map((a) => (a.id === id ? { ...a, estado } : a)),
+      );
+      return { antes };
+    },
+    onSuccess: (_d, { id, estado }, ctx) => {
+      avisar(`Cambio de estado en ${id}`, [
+        `${ctx?.antes?.estado || "—"} → ${estado}`,
+        ...(ctx?.antes ? [describir(ctx.antes), `Usuario: ${ctx.antes.usuario || "—"}`] : []),
+      ]);
     },
     onSettled: () => qc.invalidateQueries({ queryKey: ACTIVOS_KEY }),
   });
@@ -153,9 +188,32 @@ export function useUpdateEstado() {
 export function useUpdateUsuario() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, ...campos }: { id: string; usuario: string; area: string; responsable: string }) => {
+    mutationFn: async ({
+      id,
+      ...campos
+    }: {
+      id: string;
+      usuario: string;
+      area: string;
+      responsable: string;
+    }) => {
       const { error } = await supabase.from("activos").update(campos).eq("id", id);
       if (error) throw error;
+    },
+    onMutate: ({ id }) => ({ antes: enCache(qc, id) }),
+    onSuccess: (_d, { id, ...nuevo }, ctx) => {
+      const a = ctx?.antes;
+      const campos = [
+        ["Usuario", "usuario"],
+        ["Área", "area"],
+        ["Responsable", "responsable"],
+      ] as const;
+      avisar(`Cambio de usuario en ${id}`, [
+        ...(a ? [describir(a)] : []),
+        ...campos
+          .filter(([, k]) => a?.[k] !== nuevo[k])
+          .map(([t, k]) => `${t}: ${a?.[k] || "—"} → ${nuevo[k] || "—"}`),
+      ]);
     },
     onSettled: () => qc.invalidateQueries({ queryKey: ACTIVOS_KEY }),
   });
@@ -168,7 +226,13 @@ export function useUpdateUsuario() {
 export function useActualizarGarantias() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ cambios, onProgreso }: { cambios: { id: string; garantia: string }[]; onProgreso?: (hechos: number) => void }) => {
+    mutationFn: async ({
+      cambios,
+      onProgreso,
+    }: {
+      cambios: { id: string; garantia: string }[];
+      onProgreso?: (hechos: number) => void;
+    }) => {
       const fallidos: string[] = [];
       let hechos = 0;
       // De a 5 en paralelo para no saturar la base de datos.
@@ -181,7 +245,13 @@ export function useActualizarGarantias() {
           }),
         );
       }
-      return { actualizados: cambios.length - fallidos.length, fallidos };
+      const ok = cambios.filter((c) => !fallidos.includes(c.id));
+      if (ok.length)
+        avisar(
+          `Garantías actualizadas en ${ok.length} equipos`,
+          ok.map((c) => `${c.id}: término ${formatFecha(c.garantia)}`),
+        );
+      return { actualizados: ok.length, fallidos };
     },
     onSettled: () => qc.invalidateQueries({ queryKey: ACTIVOS_KEY }),
   });
@@ -211,6 +281,15 @@ export function useAgregarActivos() {
           else agregados++;
         }
       }
+      const ok = filas.filter((f) => !fallidos.includes(f.id));
+      if (ok.length)
+        avisar(
+          `${ok.length} equipos agregados al inventario`,
+          ok.map(
+            (f) =>
+              `${describir({ id: f.id, tipo: f.tipo ?? "", marca: f.marca ?? "", modelo: f.modelo ?? "" })} · ${f.usuario || "sin usuario"}`,
+          ),
+        );
       return { agregados, fallidos };
     },
     onSettled: () => qc.invalidateQueries({ queryKey: ACTIVOS_KEY }),
@@ -242,7 +321,18 @@ export function useCorregirActivos() {
           }),
         );
       }
-      return { corregidos: grupos.length - fallidos.length, fallidos };
+      const ok = grupos.filter((g) => !fallidos.includes(g.id));
+      if (ok.length)
+        avisar(
+          `Calidad de datos: ${ok.length} equipos corregidos`,
+          ok.map(
+            (g) =>
+              `${g.id}: ${Object.entries(g.cambios)
+                .map(([k, v]) => `${k} → ${v}`)
+                .join(", ")}`,
+          ),
+        );
+      return { corregidos: ok.length, fallidos };
     },
     onSettled: () => qc.invalidateQueries({ queryKey: ACTIVOS_KEY }),
   });
@@ -254,6 +344,20 @@ export function useRemoveActivo() {
     mutationFn: async (id: string) => {
       const { error } = await supabase.from("activos").delete().eq("id", id);
       if (error) throw error;
+    },
+    onMutate: (id) => ({ antes: enCache(qc, id) }),
+    onSuccess: (_d, id, ctx) => {
+      const a = ctx?.antes;
+      avisar(
+        `Activo eliminado: ${id}`,
+        a
+          ? [
+              describir(a),
+              `Serie: ${a.serie || "—"}`,
+              `Usuario: ${a.usuario || "—"} · ${a.area || "—"}`,
+            ]
+          : [],
+      );
     },
     onSettled: () => qc.invalidateQueries({ queryKey: ACTIVOS_KEY }),
   });
@@ -356,6 +460,13 @@ export function useReemplazarInventario() {
       const { data, error } = await supabase.rpc("reemplazar_inventario", { nuevos: filas });
       if (error) throw error;
       return data as { respaldo_id: number; anteriores: number; nuevos: number };
+    },
+    onSuccess: (r) => {
+      avisar("Inventario reemplazado completo", [
+        `Antes: ${r.anteriores} activos`,
+        `Ahora: ${r.nuevos} activos`,
+        `Respaldo guardado N° ${r.respaldo_id}`,
+      ]);
     },
     onSettled: () => qc.invalidateQueries(),
   });

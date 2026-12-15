@@ -1,14 +1,71 @@
-import { getRouteApi, Link, useNavigate } from "@tanstack/react-router";
+import { useMemo } from "react";
+import { getRouteApi, Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { LayoutGrid, List, Plus, Columns3, Users, LogOut } from "lucide-react";
+import {
+  LayoutGrid,
+  List,
+  Plus,
+  Columns3,
+  Users,
+  LogOut,
+  Briefcase,
+  ChevronDown,
+  ShieldAlert,
+  RefreshCcw,
+  Sparkles,
+  FileSignature,
+  History,
+} from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { signOut, useIsAdmin, useProfile } from "@/lib/auth";
+import { estadoGarantia, hoyISO } from "@/lib/garantia";
+import { useInventory } from "@/lib/inventory";
 
 const items = [
   { to: "/", label: "Dashboard", icon: LayoutGrid, admin: false },
   { to: "/inventario", label: "Inventario", icon: List, admin: false },
   { to: "/nuevo", label: "Nuevo activo", icon: Plus, admin: true },
+] as const;
+
+const itemsFinal = [
   { to: "/reportes", label: "Reportes", icon: Columns3, admin: false },
   { to: "/usuarios", label: "Usuarios", icon: Users, admin: false },
+] as const;
+
+/** Herramientas agrupadas bajo "Gestión". */
+const gestion = [
+  { to: "/garantias", label: "Garantías", detalle: "Por vencer y vencidas", icon: ShieldAlert },
+  {
+    to: "/renovacion",
+    label: "Plan de renovación",
+    detalle: "Qué equipos cambiar primero",
+    icon: RefreshCcw,
+  },
+  {
+    to: "/calidad",
+    label: "Calidad de datos",
+    detalle: "Corregir valores inconsistentes",
+    icon: Sparkles,
+  },
+  {
+    to: "/acta",
+    label: "Acta de entrega",
+    detalle: "PDF con firma del usuario",
+    icon: FileSignature,
+  },
+  {
+    to: "/historial",
+    label: "Historial de activos",
+    detalle: "Cambios de cada equipo",
+    icon: History,
+  },
 ] as const;
 
 const authRoute = getRouteApi("/_authenticated");
@@ -20,6 +77,13 @@ export function AppHeader() {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const visible = items.filter((it) => !it.admin || isAdmin);
+  const { pathname } = useLocation();
+  const enGestion = gestion.some((g) => pathname === g.to || pathname.startsWith(`${g.to}/`));
+  const list = useInventory();
+  const porVencer = useMemo(() => {
+    const hoy = hoyISO();
+    return list.filter((a) => estadoGarantia(a.garantia, hoy) === "por-vencer").length;
+  }, [list]);
 
   return (
     <header className="rounded-b-2xl bg-shell px-4 pb-4 pt-5 text-shell-foreground sm:rounded-2xl sm:mx-4 sm:mt-4">
@@ -31,8 +95,12 @@ export function AppHeader() {
           </div>
           <div className="flex items-center gap-3 text-right">
             <div className="hidden sm:block">
-              <div className="text-sm font-medium leading-tight">{profile?.full_name || user.email}</div>
-              <div className="text-xs text-shell-muted">{isAdmin ? "Administrador" : "Solo lectura"}</div>
+              <div className="text-sm font-medium leading-tight">
+                {profile?.full_name || user.email}
+              </div>
+              <div className="text-xs text-shell-muted">
+                {isAdmin ? "Administrador" : "Solo lectura"}
+              </div>
             </div>
             <button
               type="button"
@@ -47,7 +115,9 @@ export function AppHeader() {
             </button>
           </div>
         </div>
-        <nav className={`mt-4 grid grid-cols-2 gap-2 ${visible.length === 5 ? "md:grid-cols-5" : "md:grid-cols-4"}`}>
+        <nav
+          className={`mt-4 grid grid-cols-2 gap-2 ${visible.length === 3 ? "md:grid-cols-6" : "md:grid-cols-5"}`}
+        >
           {visible.map((it) => (
             <Link
               key={it.to}
@@ -60,13 +130,76 @@ export function AppHeader() {
               {it.label}
             </Link>
           ))}
+
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              className={`nav-pill ${enGestion ? "nav-pill-active" : ""}`}
+              aria-current={enGestion ? "page" : undefined}
+            >
+              <Briefcase className="h-4 w-4" />
+              Gestión
+              {porVencer > 0 && (
+                <span
+                  className="rounded-full bg-warning px-1.5 text-[10px] font-semibold leading-4 text-warning-foreground"
+                  title={`${porVencer} garantías por vencer`}
+                >
+                  {porVencer}
+                </span>
+              )}
+              <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-64">
+              <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+                Herramientas de gestión
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              {gestion.map((g) => (
+                <DropdownMenuItem key={g.to} asChild>
+                  <Link to={g.to} className="flex cursor-pointer items-start gap-2.5 py-2">
+                    <g.icon className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center justify-between gap-2 font-medium">
+                        {g.label}
+                        {g.to === "/garantias" && porVencer > 0 && (
+                          <span className="rounded-full bg-warning/15 px-1.5 text-xs text-warning">
+                            {porVencer} por vencer
+                          </span>
+                        )}
+                      </span>
+                      <span className="block text-xs text-muted-foreground">{g.detalle}</span>
+                    </span>
+                  </Link>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          {itemsFinal.map((it) => (
+            <Link
+              key={it.to}
+              to={it.to}
+              className="nav-pill"
+              activeProps={{ className: "nav-pill-active" }}
+            >
+              <it.icon className="h-4 w-4" />
+              {it.label}
+            </Link>
+          ))}
         </nav>
       </div>
     </header>
   );
 }
 
-export function PageTitle({ title, subtitle, action }: { title: string; subtitle: string; action?: React.ReactNode }) {
+export function PageTitle({
+  title,
+  subtitle,
+  action,
+}: {
+  title: string;
+  subtitle: string;
+  action?: React.ReactNode;
+}) {
   return (
     <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
       <div>
@@ -78,8 +211,23 @@ export function PageTitle({ title, subtitle, action }: { title: string; subtitle
   );
 }
 
-export function StatCard({ label, value, hint, tone = "default" }: { label: string; value: number | string; hint: string; tone?: "default" | "success" | "warning" | "destructive" }) {
-  const toneClass = { default: "text-foreground", success: "text-success", warning: "text-warning", destructive: "text-destructive" }[tone];
+export function StatCard({
+  label,
+  value,
+  hint,
+  tone = "default",
+}: {
+  label: string;
+  value: number | string;
+  hint: string;
+  tone?: "default" | "success" | "warning" | "destructive";
+}) {
+  const toneClass = {
+    default: "text-foreground",
+    success: "text-success",
+    warning: "text-warning",
+    destructive: "text-destructive",
+  }[tone];
   return (
     <div className="panel">
       <div className="text-sm text-muted-foreground">{label}</div>
@@ -118,5 +266,4 @@ const PLURAL: Record<string, string> = {
   DAÑADO: "Dañados",
   BAJA: "De baja",
 };
-export const pretty = (v: string) =>
-  PLURAL[v] ?? v.charAt(0) + v.slice(1).toLowerCase();
+export const pretty = (v: string) => PLURAL[v] ?? v.charAt(0) + v.slice(1).toLowerCase();
