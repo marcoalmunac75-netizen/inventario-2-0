@@ -12,6 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { COLUMNAS, ESTADOS, distinct, formatFecha, useRemoveActivo, useUpdateEstado, useInventory, type Activo } from "@/lib/inventory";
 import { useIsAdmin } from "@/lib/auth";
 import { AgregarFaltantesDialog } from "@/components/AgregarFaltantesDialog";
+import { usePuedeCargarArchivos } from "@/lib/permisos";
 import { ReemplazarBaseDialog } from "@/components/ReemplazarBaseDialog";
 
 export const Route = createFileRoute("/_authenticated/inventario")({
@@ -34,6 +35,7 @@ function Inventario() {
   const [editar, setEditar] = useState<Activo | null>(null);
   const { user } = Route.useRouteContext();
   const isAdmin = useIsAdmin(user.id);
+  const puedeCargar = usePuedeCargarArchivos();
   const upd = useUpdateEstado();
   const del = useRemoveActivo();
   const updateEstado = (id: string, estado: string) =>
@@ -71,7 +73,7 @@ function Inventario() {
       <PageTitle
         title="Inventario"
         subtitle={`${filtered.length} de ${list.length} activos`}
-        action={isAdmin ? <div className="flex flex-wrap gap-2"><AgregarFaltantesDialog /><ReemplazarBaseDialog /><Button asChild><Link to="/nuevo">Nuevo activo</Link></Button></div> : undefined}
+        action={isAdmin ? <div className="flex flex-wrap gap-2">{puedeCargar && <><AgregarFaltantesDialog /><ReemplazarBaseDialog /></>}<Button asChild><Link to="/nuevo">Nuevo activo</Link></Button></div> : undefined}
       />
       <div className="panel mb-4 grid gap-3 md:grid-cols-2 lg:grid-cols-5">
         <div className="relative lg:col-span-1">

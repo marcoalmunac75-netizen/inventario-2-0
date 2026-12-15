@@ -9,12 +9,14 @@ import { leerArchivo, type HojaCruda } from "@/lib/leer-excel";
 import {
   CAMPOS, ETIQUETAS, adivinarMapeo, construirHoja, detectarEncabezado, prepararReemplazo, texto, type Campo, type Mapeo,
 } from "@/lib/importar";
+import { usePuedeCargarArchivos } from "@/lib/permisos";
 import { descargarCsv, useInventory, useReemplazarInventario } from "@/lib/inventory";
 
 const CONFIRMAR = "REEMPLAZAR";
 const selectCls = "h-9 w-full rounded-md border border-input bg-background px-2 text-sm";
 
 export function ReemplazarBaseDialog() {
+  const puedeCargar = usePuedeCargarArchivos();
   const [open, setOpen] = useState(false);
   const [hojas, setHojas] = useState<HojaCruda[]>([]);
   const [archivo, setArchivo] = useState("");
@@ -50,6 +52,7 @@ export function ReemplazarBaseDialog() {
   };
 
   const onFile = async (f: File | undefined) => {
+    if (!puedeCargar) return;
     if (!f) return;
     setLeyendo(true);
     try {
@@ -73,6 +76,9 @@ export function ReemplazarBaseDialog() {
       onError: (e) => toast.error(`No se reemplazó nada: ${e.message}`),
     });
   };
+
+  // Solo la cuenta autorizada puede cargar archivos (ver lib/permisos.ts).
+  if (!puedeCargar) return null;
 
   return (
     <>

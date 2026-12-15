@@ -13,7 +13,6 @@ import { PageTitle, StatCard } from "@/components/AppHeader";
 import { EstadoBadge } from "@/components/EstadoBadge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useIsAdmin } from "@/lib/auth";
 import {
   DIAS_AVISO,
   diasHasta,
@@ -26,6 +25,7 @@ import {
 } from "@/lib/garantia";
 import { formatFecha, useActualizarGarantias, useInventory, type Activo } from "@/lib/inventory";
 import { leerArchivo } from "@/lib/leer-excel";
+import { usePuedeCargarArchivos } from "@/lib/permisos";
 
 export const Route = createFileRoute("/_authenticated/garantias")({
   head: () => ({
@@ -45,8 +45,7 @@ type Filtro = "por-vencer" | "vencida" | "vigente";
 
 function Garantias() {
   const list = useInventory();
-  const { user } = Route.useRouteContext();
-  const isAdmin = useIsAdmin(user.id);
+  const puedeCargar = usePuedeCargarArchivos();
   const [filtro, setFiltro] = useState<Filtro>("por-vencer");
   const hoy = hoyISO();
 
@@ -166,7 +165,7 @@ function Garantias() {
         </div>
       </div>
 
-      {isAdmin && <CargarDesdeExcel activos={list} />}
+      {puedeCargar && <CargarDesdeExcel activos={list} />}
     </>
   );
 }
@@ -180,6 +179,7 @@ const MOTIVOS: Record<PropuestaGarantia["motivo"], string> = {
 };
 
 function CargarDesdeExcel({ activos }: { activos: Activo[] }) {
+  const puedeCargar = usePuedeCargarArchivos();
   const input = useRef<HTMLInputElement>(null);
   const [leyendo, setLeyendo] = useState(false);
   const [resultado, setResultado] = useState<{
@@ -191,7 +191,7 @@ function CargarDesdeExcel({ activos }: { activos: Activo[] }) {
   const guardar = useActualizarGarantias();
 
   const elegir = async (file: File | undefined) => {
-    if (!file) return;
+    if (!file || !puedeCargar) return;
     setLeyendo(true);
     setResultado(null);
     try {
@@ -237,6 +237,8 @@ function CargarDesdeExcel({ activos }: { activos: Activo[] }) {
       },
     );
   };
+
+  if (!puedeCargar) return null;
 
   return (
     <div className="panel mt-4">

@@ -22,6 +22,7 @@ import {
   type Faltantes,
 } from "@/lib/importar";
 import { formatFecha, useAgregarActivos, useInventory } from "@/lib/inventory";
+import { usePuedeCargarArchivos } from "@/lib/permisos";
 import { leerArchivo } from "@/lib/leer-excel";
 
 /**
@@ -29,6 +30,7 @@ import { leerArchivo } from "@/lib/leer-excel";
  * conservando su ID. No modifica ni borra los que ya están.
  */
 export function AgregarFaltantesDialog() {
+  const puedeCargar = usePuedeCargarArchivos();
   const [open, setOpen] = useState(false);
   const [leyendo, setLeyendo] = useState(false);
   const [archivo, setArchivo] = useState("");
@@ -44,6 +46,7 @@ export function AgregarFaltantesDialog() {
   };
 
   const onFile = async (f: File | undefined) => {
+    if (!puedeCargar) return;
     if (!f) return;
     setLeyendo(true);
     try {
@@ -90,6 +93,9 @@ export function AgregarFaltantesDialog() {
       onError: (e) => toast.error(`No se agregó nada: ${e.message}`),
     });
   };
+
+  // Solo la cuenta autorizada puede cargar archivos (ver lib/permisos.ts).
+  if (!puedeCargar) return null;
 
   return (
     <>
