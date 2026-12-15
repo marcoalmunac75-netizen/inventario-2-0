@@ -330,7 +330,18 @@ function CargarDesdeExcel({ activos }: { activos: Activo[] }) {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => descargarCsv(porMotivo["no-existe"], "ids-que-no-existen.csv")}
+                  onClick={() =>
+                    descargarCsv(
+                      "ids-que-no-existen.csv",
+                      ["ID ACTIVO", "EQUIPO", "N° DE SERIE", "TÉRMINO DE GARANTÍA (planilla)"],
+                      porMotivo["no-existe"].map((p) => [
+                        p.id,
+                        p.descripcion,
+                        p.serieExcel,
+                        p.texto,
+                      ]),
+                    )
+                  }
                 >
                   <Download className="h-3.5 w-3.5" /> Descargar lista
                 </Button>
@@ -351,22 +362,7 @@ function CargarDesdeExcel({ activos }: { activos: Activo[] }) {
           )}
 
           {porMotivo.actualizar.length > 0 && (
-            <details
-              className="rounded-lg border p-3 text-sm"
-              open={porMotivo.actualizar.length <= 15}
-            >
-              <summary className="cursor-pointer font-medium">
-                Ver los {porMotivo.actualizar.length} cambios
-              </summary>
-              <ul className="mt-2 max-h-64 space-y-1 overflow-y-auto">
-                {porMotivo.actualizar.map((p) => (
-                  <li key={p.id} className="font-mono text-xs">
-                    {p.id}: {p.actual || "vacío"} → {formatFecha(p.fecha!)}{" "}
-                    <span className="text-muted-foreground">({p.texto})</span>
-                  </li>
-                ))}
-              </ul>
-            </details>
+            <TablaCambios cambios={porMotivo.actualizar} activos={activos} />
           )}
 
           <div className="flex flex-wrap items-center gap-2">
@@ -391,12 +387,10 @@ function CargarDesdeExcel({ activos }: { activos: Activo[] }) {
 }
 
 /** Descarga la lista como CSV (separado por ; para que Excel en español lo abra en columnas). */
-function descargarCsv(filas: PropuestaGarantia[], nombre: string) {
+/** Descarga un CSV separado por ; (Excel en español lo abre en columnas). */
+function descargarCsv(nombre: string, cabecera: string[], filas: string[][]) {
   const esc = (v: string) => `"${v.replace(/"/g, '""')}"`;
-  const lineas = [
-    ["ID ACTIVO", "EQUIPO", "N° DE SERIE", "TÉRMINO DE GARANTÍA (planilla)"].map(esc).join(";"),
-    ...filas.map((p) => [p.id, p.descripcion, p.serieExcel, p.texto].map(esc).join(";")),
-  ];
+  const lineas = [cabecera.map(esc).join(";"), ...filas.map((f) => f.map(esc).join(";"))];
   const url = URL.createObjectURL(
     new Blob(["\uFEFF" + lineas.join("\r\n")], { type: "text/csv;charset=utf-8" }),
   );
@@ -405,4 +399,140 @@ function descargarCsv(filas: PropuestaGarantia[], nombre: string) {
   a.download = nombre;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+type FiltroCambios = "todos" | "vigente" | "vencida";
+
+const ESTADO_TXT: Record<EstadoGarantia, string> = {
+  vigente: "Vigente",
+  "por-vencer": "Por vencer",
+  vencida: "Vencida",
+  "sin-fecha": "Sin fecha",
+};
+const ESTADO_TONO: Record<EstadoGarantia, string> = {
+  vigente: "bg-success/10 text-success",
+  "por-vencer": "bg-warning/15 text-warning",
+  vencida: "bg-destructive/10 text-destructive",
+  "sin-fecha": "bg-muted text-muted-foreground",
+};
+
+/** Vista previa de las fechas a guardar, con el equipo, el usuario y si la garantía sigue vigente. */
+function TablaCambios({ cambios, activos }: { cambios: PropuestaGarantia[]; activos: Activo[] }) {
+  const [filtro, setFiltro] = useState<FiltroCambios>("todos");
+  const hoy = hoyISO();
+  const porId = useMemo(() => new Map(activos.map((a) => [a.id, a])), [activos]);
+  const filas = useMemo(
+    () =>
+      cambios
+        .map((p) => ({
+          p,
+          a: porId.get(p.id),
+          estado: estadoGarantia(p.fecha!, hoy),
+          dias: diasHasta(p.fecha!, hoy),
+        }))
+        .sort((x, y) => y.p.fecha!.localeCompare(x.p.fecha!)),
+    [cambios, porId, hoy],
+  );
+  // En vigentes, primero las que vencen antes: son las que hay que vigilar.
+  const vigentes = filas
+    .filter((f) => f.estado === "vigente" || f.estado === "por-vencer")
+    .sort((x, y) => x.p.fecha!.localeCompare(y.p.fecha!));
+  const vencidas = filas.filter((f) => f.estado === "vencida");
+  const visibles = filtro === "vigente" ? vigentes : filtro === "vencida" ? vencidas : filas;
+
+  const exportar = () =>
+    descargarCsv(
+      `garantias-${filtro}-${hoy}.csv`,
+      [
+        "ID ACTIVO",
+        "TIPO",
+        "MARCA",
+        "MODELO",
+        "USUARIO",
+        "ÁREA",
+        "TÉRMINO GARANTÍA",
+        "ESTADO GARANTÍA",
+        "VALOR ANTERIOR",
+      ],
+      visibles.map(({ p, a, estado }) => [
+        p.id,
+        a?.tipo ?? "",
+        a?.marca ?? "",
+        a?.modelo ?? "",
+        a?.usuario ?? "",
+        a?.area ?? "",
+        formatFecha(p.fecha!),
+        ESTADO_TXT[estado],
+        p.actual,
+      ]),
+    );
+
+  return (
+    <div className="rounded-lg border p-3 text-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Tabs value={filtro} onValueChange={(v) => setFiltro(v as FiltroCambios)}>
+          <TabsList>
+            <TabsTrigger value="todos">Todos ({filas.length})</TabsTrigger>
+            <TabsTrigger value="vigente">Vigentes ({vigentes.length})</TabsTrigger>
+            <TabsTrigger value="vencida">Vencidas ({vencidas.length})</TabsTrigger>
+          </TabsList>
+        </Tabs>
+        <Button variant="outline" size="sm" onClick={exportar} disabled={!visibles.length}>
+          <Download className="h-3.5 w-3.5" /> Descargar lista
+        </Button>
+      </div>
+      <div className="mt-3 max-h-96 overflow-auto rounded-md border">
+        <table className="w-full text-xs">
+          <thead className="sticky top-0 bg-card text-left text-muted-foreground">
+            <tr>
+              <th className="p-2 font-medium">ID</th>
+              <th className="p-2 font-medium">Equipo</th>
+              <th className="p-2 font-medium">Usuario</th>
+              <th className="p-2 font-medium">Término garantía</th>
+              <th className="p-2 font-medium">Estado</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {visibles.map(({ p, a, estado, dias }) => (
+              <tr key={p.id}>
+                <td className="whitespace-nowrap p-2 font-mono">{p.id}</td>
+                <td className="p-2">
+                  <div className="font-medium">{a ? `${a.marca} ${a.modelo}` : p.descripcion}</div>
+                  {a && <div className="text-muted-foreground">{a.tipo}</div>}
+                </td>
+                <td className="p-2">
+                  <div>{a?.usuario || "—"}</div>
+                  {a?.area && <div className="text-muted-foreground">{a.area}</div>}
+                </td>
+                <td className="whitespace-nowrap p-2">
+                  <div className="tabular-nums">{formatFecha(p.fecha!)}</div>
+                  <div className="text-muted-foreground">
+                    {dias < 0
+                      ? `hace ${Math.abs(dias)} días`
+                      : dias === 0
+                        ? "vence hoy"
+                        : `quedan ${dias} días`}
+                  </div>
+                </td>
+                <td className="p-2">
+                  <span
+                    className={`whitespace-nowrap rounded-full px-2 py-0.5 font-medium ${ESTADO_TONO[estado]}`}
+                  >
+                    {ESTADO_TXT[estado]}
+                  </span>
+                </td>
+              </tr>
+            ))}
+            {visibles.length === 0 && (
+              <tr>
+                <td colSpan={5} className="p-6 text-center text-muted-foreground">
+                  No hay equipos en este grupo.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
 }
