@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { isCompanyEmail } from "@/lib/auth";
 import { parseFecha, toInsert } from "@/lib/inventory";
 import { slugEmpresa } from "@/routes/_authenticated/reportes";
-import { formatFechaHora } from "@/routes/_authenticated/historial";
+import { formatFechaHora } from "@/lib/eventos";
 
 describe("fechas de la planilla", () => {
   it("mantiene las fechas AAAA-MM-DD", () => {

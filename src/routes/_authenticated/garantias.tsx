@@ -142,6 +142,13 @@ function Garantias() {
                     </td>
                     <td className="whitespace-nowrap px-2 py-2.5 text-right">
                       <div className="font-medium tabular-nums">{formatFecha(f)}</div>
+                      <Link
+                        to="/informe"
+                        search={{ id: a.id, tipo: "garantia" }}
+                        className="text-xs text-primary hover:underline print:hidden"
+                      >
+                        Informe para reclamo
+                      </Link>
                       <div
                         className={`text-xs ${d < 0 ? "text-destructive" : d <= DIAS_AVISO ? "text-warning" : "text-muted-foreground"}`}
                       >

@@ -19,6 +19,7 @@ import { Route as AuthenticatedDevolucionRouteImport } from './routes/_authentic
 import { Route as AuthenticatedEtiquetasRouteImport } from './routes/_authenticated/etiquetas'
 import { Route as AuthenticatedGarantiasRouteImport } from './routes/_authenticated/garantias'
 import { Route as AuthenticatedHistorialRouteImport } from './routes/_authenticated/historial'
+import { Route as AuthenticatedInformeRouteImport } from './routes/_authenticated/informe'
 import { Route as AuthenticatedInventarioRouteImport } from './routes/_authenticated/inventario'
 import { Route as AuthenticatedNuevoRouteImport } from './routes/_authenticated/nuevo'
 import { Route as AuthenticatedRenovacionRouteImport } from './routes/_authenticated/renovacion'
@@ -75,6 +76,11 @@ const AuthenticatedHistorialRoute = AuthenticatedHistorialRouteImport.update({
   path: '/historial',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedInformeRoute = AuthenticatedInformeRouteImport.update({
+  id: '/informe',
+  path: '/informe',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedInventarioRoute = AuthenticatedInventarioRouteImport.update({
   id: '/inventario',
   path: '/inventario',
@@ -116,6 +122,7 @@ export interface FileRoutesByFullPath {
   '/etiquetas': typeof AuthenticatedEtiquetasRoute
   '/garantias': typeof AuthenticatedGarantiasRoute
   '/historial': typeof AuthenticatedHistorialRoute
+  '/informe': typeof AuthenticatedInformeRoute
   '/inventario': typeof AuthenticatedInventarioRoute
   '/nuevo': typeof AuthenticatedNuevoRoute
   '/renovacion': typeof AuthenticatedRenovacionRoute
@@ -132,6 +139,7 @@ export interface FileRoutesByTo {
   '/etiquetas': typeof AuthenticatedEtiquetasRoute
   '/garantias': typeof AuthenticatedGarantiasRoute
   '/historial': typeof AuthenticatedHistorialRoute
+  '/informe': typeof AuthenticatedInformeRoute
   '/inventario': typeof AuthenticatedInventarioRoute
   '/nuevo': typeof AuthenticatedNuevoRoute
   '/renovacion': typeof AuthenticatedRenovacionRoute
@@ -151,6 +159,7 @@ export interface FileRoutesById {
   '/_authenticated/etiquetas': typeof AuthenticatedEtiquetasRoute
   '/_authenticated/garantias': typeof AuthenticatedGarantiasRoute
   '/_authenticated/historial': typeof AuthenticatedHistorialRoute
+  '/_authenticated/informe': typeof AuthenticatedInformeRoute
   '/_authenticated/inventario': typeof AuthenticatedInventarioRoute
   '/_authenticated/nuevo': typeof AuthenticatedNuevoRoute
   '/_authenticated/renovacion': typeof AuthenticatedRenovacionRoute
@@ -171,6 +180,7 @@ export interface FileRouteTypes {
     | '/etiquetas'
     | '/garantias'
     | '/historial'
+    | '/informe'
     | '/inventario'
     | '/nuevo'
     | '/renovacion'
@@ -187,6 +197,7 @@ export interface FileRouteTypes {
     | '/etiquetas'
     | '/garantias'
     | '/historial'
+    | '/informe'
     | '/inventario'
     | '/nuevo'
     | '/renovacion'
@@ -205,6 +216,7 @@ export interface FileRouteTypes {
     | '/_authenticated/etiquetas'
     | '/_authenticated/garantias'
     | '/_authenticated/historial'
+    | '/_authenticated/informe'
     | '/_authenticated/inventario'
     | '/_authenticated/nuevo'
     | '/_authenticated/renovacion'
@@ -292,6 +304,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedHistorialRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/informe': {
+      id: '/_authenticated/informe'
+      path: '/informe'
+      fullPath: '/informe'
+      preLoaderRoute: typeof AuthenticatedInformeRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/inventario': {
       id: '/_authenticated/inventario'
       path: '/inventario'
@@ -344,6 +363,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedEtiquetasRoute: typeof AuthenticatedEtiquetasRoute
   AuthenticatedGarantiasRoute: typeof AuthenticatedGarantiasRoute
   AuthenticatedHistorialRoute: typeof AuthenticatedHistorialRoute
+  AuthenticatedInformeRoute: typeof AuthenticatedInformeRoute
   AuthenticatedInventarioRoute: typeof AuthenticatedInventarioRoute
   AuthenticatedNuevoRoute: typeof AuthenticatedNuevoRoute
   AuthenticatedRenovacionRoute: typeof AuthenticatedRenovacionRoute
@@ -360,6 +380,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedEtiquetasRoute: AuthenticatedEtiquetasRoute,
   AuthenticatedGarantiasRoute: AuthenticatedGarantiasRoute,
   AuthenticatedHistorialRoute: AuthenticatedHistorialRoute,
+  AuthenticatedInformeRoute: AuthenticatedInformeRoute,
   AuthenticatedInventarioRoute: AuthenticatedInventarioRoute,
   AuthenticatedNuevoRoute: AuthenticatedNuevoRoute,
   AuthenticatedRenovacionRoute: AuthenticatedRenovacionRoute,

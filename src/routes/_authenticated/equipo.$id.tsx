@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { FileSignature, History, QrCode, UserPen } from "lucide-react";
+import { FileDown, FileSignature, History, QrCode, ShieldAlert, UserPen } from "lucide-react";
 import { ActualizarUsuarioDialog } from "@/components/ActualizarUsuarioDialog";
 import { EstadoBadge } from "@/components/EstadoBadge";
 import { Button } from "@/components/ui/button";
@@ -119,6 +119,16 @@ function Ficha() {
             <UserPen className="h-4 w-4" /> Cambiar usuario
           </Button>
         )}
+        <Button asChild variant="outline">
+          <Link to="/informe" search={{ id: a.id, tipo: "ficha" }}>
+            <FileDown className="h-4 w-4" /> Ficha en PDF
+          </Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link to="/informe" search={{ id: a.id, tipo: "garantia" }}>
+            <ShieldAlert className="h-4 w-4" /> Reclamo de garantía
+          </Link>
+        </Button>
         <Button asChild variant="outline">
           <Link to="/etiquetas" search={{ ids: a.id }}>
             <QrCode className="h-4 w-4" /> Etiqueta
