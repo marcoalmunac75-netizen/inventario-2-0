@@ -1,7 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { Download } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { Download, RefreshCcw, Sparkles } from "lucide-react";
 import { PageTitle, StatCard, estadoTone, pretty } from "@/components/AppHeader";
 import { Button } from "@/components/ui/button";
+import { sinDato } from "@/lib/calidad";
 import { countBy, distinct, toCsv, useInventory, type Activo } from "@/lib/inventory";
 
 export const Route = createFileRoute("/_authenticated/reportes")({
@@ -20,7 +21,8 @@ function Reportes() {
   const list = useInventory();
   const tipos = countBy(list, "tipo");
   const estados = countBy(list, "estado");
-  const sin = (k: keyof Activo) => list.filter((a) => !a[k]).length;
+  // "SIN INFORMACIÓN", "N/A" y similares cuentan como dato faltante.
+  const sin = (k: keyof Activo) => list.filter((a) => sinDato(a[k])).length;
 
   const exportar = () => exportarCsv(list, `inventario-ti-${hoy()}.csv`);
   const empresas = distinct(list, "empresa");
@@ -30,7 +32,26 @@ function Reportes() {
       <PageTitle
         title="Reportes"
         subtitle="Indicadores para gestión de TI"
-        action={<Button variant="outline" onClick={exportar}><Download className="h-4 w-4" />Exportar a Excel (CSV)</Button>}
+        action={
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" asChild>
+              <Link to="/renovacion">
+                <RefreshCcw className="h-4 w-4" />
+                Plan de renovación
+              </Link>
+            </Button>
+            <Button variant="outline" asChild>
+              <Link to="/calidad">
+                <Sparkles className="h-4 w-4" />
+                Calidad de datos
+              </Link>
+            </Button>
+            <Button variant="outline" onClick={exportar}>
+              <Download className="h-4 w-4" />
+              Exportar a Excel (CSV)
+            </Button>
+          </div>
+        }
       />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <StatCard label="Notebooks" value={tipos["NOTEBOOK"] ?? 0} hint="Tipo de activo" />
@@ -67,7 +88,12 @@ function Reportes() {
           </table>
         </div>
         <div className="panel">
-          <h2 className="mb-3 font-semibold">Puntos a completar / validar</h2>
+          <div className="mb-3 flex items-center justify-between gap-2">
+            <h2 className="font-semibold">Puntos a completar / validar</h2>
+            <Link to="/calidad" className="text-sm text-primary hover:underline">
+              Revisar calidad
+            </Link>
+          </div>
           <Rows
             total={list.length}
             rows={[
@@ -75,7 +101,7 @@ function Reportes() {
               ["Activos sin responsable", sin("responsable")],
               ["Activos sin fecha de entrega", sin("fechaEntrega")],
               ["Activos sin garantía informada", sin("garantia")],
-              ["Activos sin sistema operativo informado", list.filter((a) => !a.so && ["NOTEBOOK", "PC", "MINI PC"].includes(a.tipo)).length],
+              ["Activos sin sistema operativo informado", list.filter((a) => sinDato(a.so) && ["NOTEBOOK", "PC", "MINI PC"].includes(a.tipo)).length],
               ["Activos sin IP informada", sin("ip")],
             ]}
           />
