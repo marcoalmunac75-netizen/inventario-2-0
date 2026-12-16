@@ -15,6 +15,7 @@ import {
   Sparkles,
   FileSignature,
   History,
+  Printer,
   QrCode,
   PackageCheck,
 } from "lucide-react";
@@ -79,6 +80,12 @@ const gestion = [
     label: "Etiquetas QR",
     detalle: "Imprimir etiquetas para los equipos",
     icon: QrCode,
+  },
+  {
+    to: "/impresoras",
+    label: "Impresoras",
+    detalle: "Monitoreo de las Ricoh (Tecnosop)",
+    icon: Printer,
   },
 ] as const;
 
@@ -276,6 +283,7 @@ const PLURAL: Record<string, string> = {
   REACONDICIONADO: "Reacondicionados",
   "GESTION CAMBIO DE EQUIPO": "Gestión cambio de equipo",
   "EN BODEGA": "En bodega",
+  PRÉSTAMO: "En préstamo",
   "PENDIENTE DE VALIDAR": "Pendientes de validar",
   DAÑADO: "Dañados",
   BAJA: "De baja",

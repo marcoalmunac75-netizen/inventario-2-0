@@ -97,6 +97,8 @@ const CATALOGOS: Partial<Record<keyof Activo, Record<string, string>>> = {
     NUEVO: "EQUIPO NUEVO",
     "EN BODEGA REPUESTOS": "EN BODEGA",
     DANADO: "DAÑADO",
+    "EN PRESTAMO": "PRÉSTAMO",
+    PRESTADO: "PRÉSTAMO",
   }),
   tipo: catalogo(TIPOS, {
     NOTEBOOKS: "NOTEBOOK",

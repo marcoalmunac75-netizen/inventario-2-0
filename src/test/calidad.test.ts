@@ -123,3 +123,13 @@ describe("para revisar a mano", () => {
     ).toEqual([{ id: "A", cambios: { fecha_entrega: "x", so: "y" } }]);
   });
 });
+
+describe("estado PRÉSTAMO", () => {
+  it("lleva las variantes escritas a mano al valor estándar", () => {
+    for (const v of ["prestamo", "EN PRESTAMO", "Prestado"]) {
+      const r = revisarCalidad([act({ estado: v })]);
+      expect(r.find((c) => c.campo === "estado")?.despues).toBe("PRÉSTAMO");
+    }
+    expect(revisarCalidad([act({ estado: "PRÉSTAMO" })])).toEqual([]);
+  });
+});

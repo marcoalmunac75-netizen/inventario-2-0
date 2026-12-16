@@ -19,6 +19,7 @@ import { Route as AuthenticatedDevolucionRouteImport } from './routes/_authentic
 import { Route as AuthenticatedEtiquetasRouteImport } from './routes/_authenticated/etiquetas'
 import { Route as AuthenticatedGarantiasRouteImport } from './routes/_authenticated/garantias'
 import { Route as AuthenticatedHistorialRouteImport } from './routes/_authenticated/historial'
+import { Route as AuthenticatedImpresorasRouteImport } from './routes/_authenticated/impresoras'
 import { Route as AuthenticatedInformeRouteImport } from './routes/_authenticated/informe'
 import { Route as AuthenticatedInventarioRouteImport } from './routes/_authenticated/inventario'
 import { Route as AuthenticatedNuevoRouteImport } from './routes/_authenticated/nuevo'
@@ -76,6 +77,11 @@ const AuthenticatedHistorialRoute = AuthenticatedHistorialRouteImport.update({
   path: '/historial',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedImpresorasRoute = AuthenticatedImpresorasRouteImport.update({
+  id: '/impresoras',
+  path: '/impresoras',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedInformeRoute = AuthenticatedInformeRouteImport.update({
   id: '/informe',
   path: '/informe',
@@ -122,6 +128,7 @@ export interface FileRoutesByFullPath {
   '/etiquetas': typeof AuthenticatedEtiquetasRoute
   '/garantias': typeof AuthenticatedGarantiasRoute
   '/historial': typeof AuthenticatedHistorialRoute
+  '/impresoras': typeof AuthenticatedImpresorasRoute
   '/informe': typeof AuthenticatedInformeRoute
   '/inventario': typeof AuthenticatedInventarioRoute
   '/nuevo': typeof AuthenticatedNuevoRoute
@@ -139,6 +146,7 @@ export interface FileRoutesByTo {
   '/etiquetas': typeof AuthenticatedEtiquetasRoute
   '/garantias': typeof AuthenticatedGarantiasRoute
   '/historial': typeof AuthenticatedHistorialRoute
+  '/impresoras': typeof AuthenticatedImpresorasRoute
   '/informe': typeof AuthenticatedInformeRoute
   '/inventario': typeof AuthenticatedInventarioRoute
   '/nuevo': typeof AuthenticatedNuevoRoute
@@ -159,6 +167,7 @@ export interface FileRoutesById {
   '/_authenticated/etiquetas': typeof AuthenticatedEtiquetasRoute
   '/_authenticated/garantias': typeof AuthenticatedGarantiasRoute
   '/_authenticated/historial': typeof AuthenticatedHistorialRoute
+  '/_authenticated/impresoras': typeof AuthenticatedImpresorasRoute
   '/_authenticated/informe': typeof AuthenticatedInformeRoute
   '/_authenticated/inventario': typeof AuthenticatedInventarioRoute
   '/_authenticated/nuevo': typeof AuthenticatedNuevoRoute
@@ -180,6 +189,7 @@ export interface FileRouteTypes {
     | '/etiquetas'
     | '/garantias'
     | '/historial'
+    | '/impresoras'
     | '/informe'
     | '/inventario'
     | '/nuevo'
@@ -197,6 +207,7 @@ export interface FileRouteTypes {
     | '/etiquetas'
     | '/garantias'
     | '/historial'
+    | '/impresoras'
     | '/informe'
     | '/inventario'
     | '/nuevo'
@@ -216,6 +227,7 @@ export interface FileRouteTypes {
     | '/_authenticated/etiquetas'
     | '/_authenticated/garantias'
     | '/_authenticated/historial'
+    | '/_authenticated/impresoras'
     | '/_authenticated/informe'
     | '/_authenticated/inventario'
     | '/_authenticated/nuevo'
@@ -304,6 +316,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedHistorialRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/impresoras': {
+      id: '/_authenticated/impresoras'
+      path: '/impresoras'
+      fullPath: '/impresoras'
+      preLoaderRoute: typeof AuthenticatedImpresorasRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/informe': {
       id: '/_authenticated/informe'
       path: '/informe'
@@ -363,6 +382,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedEtiquetasRoute: typeof AuthenticatedEtiquetasRoute
   AuthenticatedGarantiasRoute: typeof AuthenticatedGarantiasRoute
   AuthenticatedHistorialRoute: typeof AuthenticatedHistorialRoute
+  AuthenticatedImpresorasRoute: typeof AuthenticatedImpresorasRoute
   AuthenticatedInformeRoute: typeof AuthenticatedInformeRoute
   AuthenticatedInventarioRoute: typeof AuthenticatedInventarioRoute
   AuthenticatedNuevoRoute: typeof AuthenticatedNuevoRoute
@@ -380,6 +400,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedEtiquetasRoute: AuthenticatedEtiquetasRoute,
   AuthenticatedGarantiasRoute: AuthenticatedGarantiasRoute,
   AuthenticatedHistorialRoute: AuthenticatedHistorialRoute,
+  AuthenticatedImpresorasRoute: AuthenticatedImpresorasRoute,
   AuthenticatedInformeRoute: AuthenticatedInformeRoute,
   AuthenticatedInventarioRoute: AuthenticatedInventarioRoute,
   AuthenticatedNuevoRoute: AuthenticatedNuevoRoute,
