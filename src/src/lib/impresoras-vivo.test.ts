@@ -1,0 +1,127 @@
+import { describe, expect, it } from "vitest";
+import type { Activo } from "@/lib/inventory";
+import {
+  activoDe,
+  alertasDe,
+  estadoVivo,
+  faltaActivar,
+  haceTexto,
+  ordenar,
+  paginasDe,
+  toners,
+  type LecturaImpresora,
+} from "@/lib/impresoras-vivo";
+
+const ahora = new Date(2026, 11, 16, 14, 0);
+const hace = (min: number) => new Date(ahora.getTime() - min * 60_000).toISOString();
+
+const lectura = (p: Partial<LecturaImpresora>): LecturaImpresora => ({
+  id: 1,
+  agente: "Central",
+  leido_at: hace(3),
+  ip: "192.168.1.144",
+  nombre: "1 Piso Comercial CBBL",
+  serie: "3206X466438",
+  modelo: "RICOH IM 550F",
+  responde: true,
+  estado: "en-linea",
+  contador_total: 1000,
+  contadores: {},
+  toner: [
+    { nombre: "Black Toner", pct: 40 },
+    { nombre: "Waste Toner Bottle", pct: null },
+  ],
+  errores: [],
+  ...p,
+});
+
+const activo = (id: string, serie: string, ip: string): Activo => ({
+  id,
+  tipo: "IMPRESORA",
+  marca: "RICOH",
+  modelo: "IM 550",
+  serie,
+  nInventario: "",
+  usuario: "",
+  area: "",
+  ubicacion: "",
+  estado: "OPERATIVO",
+  fechaEntrega: "",
+  garantia: "",
+  so: "",
+  ram: "",
+  disco: "",
+  ip,
+  mac: "",
+  responsable: "",
+  observaciones: "",
+  empresa: "",
+});
+
+describe("estadoVivo", () => {
+  it("clasifica según respuesta, errores, tóner y antigüedad", () => {
+    expect(estadoVivo(lectura({}), ahora)).toBe("ok");
+    expect(estadoVivo(lectura({ responde: false, estado: "sin-respuesta" }), ahora)).toBe("caida");
+    expect(estadoVivo(lectura({ estado: "detenida" }), ahora)).toBe("caida");
+    expect(
+      estadoVivo(lectura({ estado: "advertencia", errores: ["Atasco de papel"] }), ahora),
+    ).toBe("alerta");
+    expect(estadoVivo(lectura({ toner: [{ nombre: "Black Toner", pct: 8 }] }), ahora)).toBe(
+      "alerta",
+    );
+    expect(estadoVivo(lectura({ leido_at: hace(20) }), ahora)).toBe("sin-datos");
+  });
+  it("el depósito de residuos casi vacío no es alerta de tóner", () => {
+    expect(alertasDe(lectura({ toner: [{ nombre: "Waste Toner Bottle", pct: 2 }] }))).toEqual([]);
+  });
+  it("no repite el tóner bajo si la impresora ya informa sin tóner", () => {
+    expect(
+      alertasDe(lectura({ errores: ["Sin tóner"], toner: [{ nombre: "Black Toner", pct: 0 }] })),
+    ).toEqual(["Sin tóner"]);
+    expect(
+      alertasDe(lectura({ errores: ["Tóner bajo"], toner: [{ nombre: "Black Toner", pct: 5 }] })),
+    ).toEqual(["Tóner bajo", "Black Toner 5%"]);
+  });
+  it("ordena primero las caídas y luego las alertas", () => {
+    const ls = [
+      lectura({ nombre: "B ok" }),
+      lectura({ nombre: "A alerta", errores: ["Sin papel"] }),
+      lectura({ nombre: "C caída", responde: false }),
+    ];
+    expect(ordenar(ls, ahora).map((l) => l.nombre)).toEqual(["C caída", "A alerta", "B ok"]);
+  });
+});
+
+describe("datos auxiliares", () => {
+  it("toners ignora datos mal formados", () => {
+    expect(
+      toners(lectura({ toner: [{ nombre: "Cyan", pct: 50 }, "x", { pct: 3 }, null] })),
+    ).toEqual([{ nombre: "Cyan", pct: 50 }]);
+    expect(toners(lectura({ toner: {} }))).toEqual([]);
+  });
+  it("une con el inventario por serie y, si no, por IP", () => {
+    const inv = [
+      activo("ACT-0304", "3206x466438", "10.0.0.1"),
+      activo("ACT-0309", "OTRA", "192.168.2.27"),
+    ];
+    expect(activoDe(lectura({}), inv)?.id).toBe("ACT-0304");
+    expect(activoDe(lectura({ serie: "", ip: "192.168.2.27" }), inv)?.id).toBe("ACT-0309");
+    expect(activoDe(lectura({ serie: "NADA", ip: "1.1.1.1" }), inv)).toBeNull();
+  });
+  it("suma las páginas de hoy y del mes", () => {
+    const d = [
+      { ip: "a", dia: "2026-12-16", paginas: 37, contador_final: 1037 },
+      { ip: "a", dia: "2026-12-15T00:00:00", paginas: 100, contador_final: 1000 },
+      { ip: "a", dia: "2026-11-30", paginas: 999, contador_final: 900 },
+      { ip: "b", dia: "2026-12-16", paginas: 5, contador_final: 5 },
+    ];
+    expect(paginasDe(d, "a", ahora)).toEqual({ hoy: 37, mes: 137 });
+  });
+  it("textos de tiempo y detección de base sin activar", () => {
+    expect(haceTexto(0.5)).toBe("hace menos de 1 min");
+    expect(haceTexto(12)).toBe("hace 12 min");
+    expect(haceTexto(130)).toBe("hace 2 h");
+    expect(faltaActivar({ code: "PGRST202", message: "Could not find the function" })).toBe(true);
+    expect(faltaActivar({ code: "42501" })).toBe(false);
+  });
+});
