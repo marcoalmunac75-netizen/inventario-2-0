@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Download, FileDown, RefreshCcw, Sparkles } from "lucide-react";
+import { Download, FileDown } from "lucide-react";
 import { PageTitle, StatCard, estadoTone, pretty } from "@/components/AppHeader";
 import { Button } from "@/components/ui/button";
 import { useProfile } from "@/lib/auth";
@@ -10,9 +10,17 @@ export const Route = createFileRoute("/_authenticated/reportes")({
   head: () => ({
     meta: [
       { title: "Reportes · Inventario TI" },
-      { name: "description", content: "Indicadores para la gestión de TI: activos por tipo, estado, ubicación y empresa." },
+      {
+        name: "description",
+        content:
+          "Indicadores para la gestión de TI: activos por tipo, estado, ubicación y empresa.",
+      },
       { property: "og:title", content: "Reportes · Inventario TI" },
-      { property: "og:description", content: "Indicadores para la gestión de TI: activos por tipo, estado, ubicación y empresa." },
+      {
+        property: "og:description",
+        content:
+          "Indicadores para la gestión de TI: activos por tipo, estado, ubicación y empresa.",
+      },
     ],
   }),
   component: Reportes,
@@ -48,18 +56,6 @@ function Reportes() {
               <FileDown className="h-4 w-4" />
               Exportar a PDF
             </Button>
-            <Button variant="outline" asChild>
-              <Link to="/renovacion">
-                <RefreshCcw className="h-4 w-4" />
-                Plan de renovación
-              </Link>
-            </Button>
-            <Button variant="outline" asChild>
-              <Link to="/calidad">
-                <Sparkles className="h-4 w-4" />
-                Calidad de datos
-              </Link>
-            </Button>
             <Button variant="outline" onClick={exportar}>
               <Download className="h-4 w-4" />
               Exportar a Excel (CSV)
@@ -69,13 +65,18 @@ function Reportes() {
       />
       {/* Solo en el PDF: quién y cuándo */}
       <p className="mb-4 hidden text-xs text-muted-foreground print:block">
-        Inventario TI · Gerencia de Informática · {list.length} activos · generado el {fechaLarga()} por{" "}
-        {profile?.full_name || user.email}
+        Inventario TI · Gerencia de Informática · {list.length} activos · generado el {fechaLarga()}{" "}
+        por {profile?.full_name || user.email}
       </p>
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 print:grid-cols-3">
         <StatCard label="Notebooks" value={tipos["NOTEBOOK"] ?? 0} hint="Tipo de activo" />
         <StatCard label="Monitores" value={tipos["MONITOR"] ?? 0} hint="Tipo de activo" />
-        <StatCard label="Operativos" value={estados["OPERATIVO"] ?? 0} hint="Estado del activo" tone="success" />
+        <StatCard
+          label="Operativos"
+          value={estados["OPERATIVO"] ?? 0}
+          hint="Estado del activo"
+          tone="success"
+        />
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-2 print:block print:columns-2 print:gap-4">
@@ -97,7 +98,11 @@ function Reportes() {
               ["Activos sin responsable", sin("responsable")],
               ["Activos sin fecha de entrega", sin("fechaEntrega")],
               ["Activos sin garantía informada", sin("garantia")],
-              ["Activos sin sistema operativo informado", list.filter((a) => sinDato(a.so) && ["NOTEBOOK", "PC", "MINI PC"].includes(a.tipo)).length],
+              [
+                "Activos sin sistema operativo informado",
+                list.filter((a) => sinDato(a.so) && ["NOTEBOOK", "PC", "MINI PC"].includes(a.tipo))
+                  .length,
+              ],
               ["Activos sin IP informada", sin("ip")],
             ]}
           />
@@ -110,14 +115,22 @@ function Reportes() {
               {empresas.map((e) => (
                 <tr key={e}>
                   <td className="py-2">{e}</td>
-                  <td className="py-2 text-right font-semibold tabular-nums">{countBy(list, "empresa")[e] ?? 0}</td>
+                  <td className="py-2 text-right font-semibold tabular-nums">
+                    {countBy(list, "empresa")[e] ?? 0}
+                  </td>
                   <td className="w-24 py-2 text-right">
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => exportarCsv(list.filter((a) => a.empresa === e), `inventario-${slugEmpresa(e)}-${hoy()}.csv`)}
+                      onClick={() =>
+                        exportarCsv(
+                          list.filter((a) => a.empresa === e),
+                          `inventario-${slugEmpresa(e)}-${hoy()}.csv`,
+                        )
+                      }
                     >
-                      <Download className="h-4 w-4" />CSV
+                      <Download className="h-4 w-4" />
+                      CSV
                     </Button>
                   </td>
                 </tr>
@@ -132,7 +145,13 @@ function Reportes() {
 
 const hoy = () => new Date().toISOString().slice(0, 10);
 const fechaLarga = () =>
-  new Date().toLocaleString("es-CL", { day: "2-digit", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  new Date().toLocaleString("es-CL", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 
 /** Nombre de archivo seguro a partir del nombre de la empresa. */
 export function slugEmpresa(nombre: string): string {
@@ -154,28 +173,53 @@ function exportarCsv(list: Activo[], filename: string) {
   URL.revokeObjectURL(url);
 }
 
-function Breakdown({ title, list, k, tone, raw }: { title: string; list: Activo[]; k: keyof Activo; tone?: boolean; raw?: boolean }) {
+function Breakdown({
+  title,
+  list,
+  k,
+  tone,
+  raw,
+}: {
+  title: string;
+  list: Activo[];
+  k: keyof Activo;
+  tone?: boolean;
+  raw?: boolean;
+}) {
   const c = countBy(list, k);
   const keys = distinct(list, k);
   if (c["SIN INFORMACIÓN"]) keys.push("SIN INFORMACIÓN");
   return (
     <div className="panel">
       <h2 className="mb-3 font-semibold">{title}</h2>
-      <Rows total={list.length} rows={keys.map((v) => [raw ? v : pretty(v), c[v] ?? 0, tone ? estadoTone(v) : undefined])} />
+      <Rows
+        total={list.length}
+        rows={keys.map((v) => [raw ? v : pretty(v), c[v] ?? 0, tone ? estadoTone(v) : undefined])}
+      />
     </div>
   );
 }
 
 function Rows({ rows, total }: { rows: [string, number, (string | undefined)?][]; total: number }) {
-  const toneClass: Record<string, string> = { success: "text-success", warning: "text-warning", destructive: "text-destructive" };
+  const toneClass: Record<string, string> = {
+    success: "text-success",
+    warning: "text-warning",
+    destructive: "text-destructive",
+  };
   return (
     <table className="w-full text-sm print:text-xs">
       <tbody className="divide-y">
         {rows.map(([label, n, t]) => (
           <tr key={label}>
             <td className="py-2 print:py-1">{label}</td>
-            <td className={`py-2 text-right font-semibold tabular-nums print:py-1 ${t ? toneClass[t] ?? "" : ""}`}>{n}</td>
-            <td className="w-14 py-2 text-right text-muted-foreground tabular-nums print:py-1">{total ? Math.round((n / total) * 100) : 0}%</td>
+            <td
+              className={`py-2 text-right font-semibold tabular-nums print:py-1 ${t ? (toneClass[t] ?? "") : ""}`}
+            >
+              {n}
+            </td>
+            <td className="w-14 py-2 text-right text-muted-foreground tabular-nums print:py-1">
+              {total ? Math.round((n / total) * 100) : 0}%
+            </td>
           </tr>
         ))}
       </tbody>

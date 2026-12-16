@@ -16,7 +16,8 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { useIsAdmin } from "@/lib/auth";
 import { formatFechaHora } from "@/lib/eventos";
-import { useCorregirActivos, useInventory } from "@/lib/inventory";
+import { useCorregirActivos, useInventory, type Activo } from "@/lib/inventory";
+import { ImpresorasEnVivo } from "@/components/ImpresorasEnVivo";
 import {
   correccionesIp,
   cruzar,
@@ -71,6 +72,33 @@ function Impresoras() {
   const list = useInventory();
   const { user } = Route.useRouteContext();
   const isAdmin = useIsAdmin(user.id);
+  const [vista, setVista] = useState<"vivo" | "tecnosop">("vivo");
+  return (
+    <>
+      <PageTitle
+        title="Impresoras"
+        subtitle="Estado de las impresoras Ricoh en vivo (agente en la red) o según el panel de Tecnosop"
+      />
+      <Tabs
+        value={vista}
+        onValueChange={(v) => setVista(v as "vivo" | "tecnosop")}
+        className="mb-4"
+      >
+        <TabsList>
+          <TabsTrigger value="vivo">En vivo</TabsTrigger>
+          <TabsTrigger value="tecnosop">Tecnosop (pegar)</TabsTrigger>
+        </TabsList>
+      </Tabs>
+      {vista === "vivo" ? (
+        <ImpresorasEnVivo inventario={list} isAdmin={isAdmin} />
+      ) : (
+        <PanelTecnosop list={list} isAdmin={isAdmin} />
+      )}
+    </>
+  );
+}
+
+function PanelTecnosop({ list, isAdmin }: { list: Activo[]; isAdmin: boolean }) {
   const corregir = useCorregirActivos();
   const [lectura, setLectura] = useState<LecturaTecnosop | null>(() =>
     typeof window === "undefined" ? null : leerGuardada(),
@@ -105,22 +133,16 @@ function Impresoras() {
 
   return (
     <>
-      <PageTitle
-        title="Impresoras"
-        subtitle="Estado de las impresoras Ricoh según el panel de Tecnosop, cruzado con el inventario"
-        action={
-          <div className="flex flex-wrap gap-2">
-            <Button asChild variant="outline">
-              <a href={URL_TECNOSOP} target="_blank" rel="noreferrer">
-                <ExternalLink className="h-4 w-4" /> Abrir panel Tecnosop
-              </a>
-            </Button>
-            <Button onClick={() => setPegar(true)}>
-              <ClipboardPaste className="h-4 w-4" /> Actualizar desde Tecnosop
-            </Button>
-          </div>
-        }
-      />
+      <div className="mb-4 flex flex-wrap justify-end gap-2">
+        <Button asChild variant="outline">
+          <a href={URL_TECNOSOP} target="_blank" rel="noreferrer">
+            <ExternalLink className="h-4 w-4" /> Abrir panel Tecnosop
+          </a>
+        </Button>
+        <Button onClick={() => setPegar(true)}>
+          <ClipboardPaste className="h-4 w-4" /> Actualizar desde Tecnosop
+        </Button>
+      </div>
 
       {!lectura ? (
         <div className="panel mx-auto max-w-2xl text-center">
