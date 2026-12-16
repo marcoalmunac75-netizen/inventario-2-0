@@ -155,6 +155,86 @@ export type Database = {
         }
         Relationships: []
       }
+      agentes_impresoras: {
+        Row: {
+          activo: boolean
+          clave_hash: string
+          creado_at: string
+          creado_por: string
+          id: number
+          nombre: string
+          ultimo_contacto: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          activo?: boolean
+          clave_hash: string
+          creado_at?: string
+          creado_por?: string
+          id?: never
+          nombre?: string
+          ultimo_contacto?: string | null
+        }
+        Update: {
+          activo?: boolean
+          clave_hash?: string
+          creado_at?: string
+          creado_por?: string
+          id?: never
+          nombre?: string
+          ultimo_contacto?: string | null
+        }
+        Relationships: []
+      }
+      impresora_lecturas: {
+        Row: {
+          agente: string
+          contador_total: number | null
+          contadores: NonNullable<Json>
+          errores: string[]
+          estado: string
+          id: number
+          ip: string
+          leido_at: string
+          modelo: string
+          nombre: string
+          responde: boolean
+          serie: string
+          toner: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          agente?: string
+          contador_total?: number | null
+          contadores?: NonNullable<Json>
+          errores?: string[]
+          estado?: string
+          id?: never
+          ip: string
+          leido_at?: string
+          modelo?: string
+          nombre?: string
+          responde: boolean
+          serie?: string
+          toner?: NonNullable<Json>
+        }
+        Update: {
+          agente?: string
+          contador_total?: number | null
+          contadores?: NonNullable<Json>
+          errores?: string[]
+          estado?: string
+          id?: never
+          ip?: string
+          leido_at?: string
+          modelo?: string
+          nombre?: string
+          responde?: boolean
+          serie?: string
+          toner?: NonNullable<Json>
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -204,6 +284,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      crear_agente_impresoras: { Args: { nombre: string }; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -212,7 +293,44 @@ export type Database = {
         Returns: boolean
       }
       is_company_user: { Args: Record<PropertyKey, never>; Returns: boolean }
+      paginas_diarias_impresoras: {
+        Args: { dias?: number }
+        Returns: {
+          contador_final: number
+          dia: string
+          ip: string
+          paginas: number
+        }[]
+      }
       reemplazar_inventario: { Args: { nuevos: Json }; Returns: Json }
+      registrar_lecturas_impresoras: {
+        Args: { clave: string; lecturas: Json }
+        Returns: number
+      }
+      ultimas_lecturas_impresoras: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          agente: string
+          contador_total: number | null
+          contadores: NonNullable<Json>
+          errores: string[]
+          estado: string
+          id: number
+          ip: string
+          leido_at: string
+          modelo: string
+          nombre: string
+          responde: boolean
+          serie: string
+          toner: NonNullable<Json>
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "impresora_lecturas"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
     }
     Enums: {
       app_role: "admin" | "user"

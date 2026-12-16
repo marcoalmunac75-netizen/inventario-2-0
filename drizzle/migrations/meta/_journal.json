@@ -22,6 +22,20 @@
       "when": 1796212512945,
       "tag": "0002_reemplazar_inventario",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797445467947,
+      "tag": "0003_aplicar_agente_impresoras",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797445501588,
+      "tag": "0004_agente_impresoras",
+      "breakpoints": true
     }
   ]
 }

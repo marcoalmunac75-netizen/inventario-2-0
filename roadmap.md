@@ -9,3 +9,6 @@
 
 ## Pendiente
 - [ ] Perfil de usuario con nombre visible (hoy aparece el correo en mayúsculas)
+
+## Hecho en esta solicitud
+- [x] Aplicar y verificar la migración de monitoreo de impresoras
