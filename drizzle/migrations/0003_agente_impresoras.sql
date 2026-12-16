@@ -8,6 +8,7 @@ CREATE TABLE public.impresora_lecturas (
   ip text NOT NULL,
   nombre text NOT NULL DEFAULT '',
   serie text NOT NULL DEFAULT '',
+  mac text NOT NULL DEFAULT '',
   modelo text NOT NULL DEFAULT '',
   responde boolean NOT NULL,
   estado text NOT NULL DEFAULT '',
@@ -72,16 +73,16 @@ BEGIN
     RAISE EXCEPTION 'Las lecturas deben ser una lista de 1 a 500 elementos';
   END IF;
   INSERT INTO public.impresora_lecturas
-    (leido_at, agente, ip, nombre, serie, modelo, responde, estado, contador_total, contadores, toner, errores)
+    (leido_at, agente, ip, nombre, serie, mac, modelo, responde, estado, contador_total, contadores, toner, errores)
   SELECT
     CASE WHEN x.leido_at BETWEEN now() - interval '2 days' AND now() + interval '10 minutes' THEN x.leido_at ELSE now() END,
-    left(ag.nombre, 80), left(coalesce(x.ip, ''), 45), left(coalesce(x.nombre, ''), 120), left(coalesce(x.serie, ''), 60),
+    left(ag.nombre, 80), left(coalesce(x.ip, ''), 45), left(coalesce(x.nombre, ''), 120), left(coalesce(x.serie, ''), 60), left(upper(coalesce(x.mac, '')), 17),
     left(coalesce(x.modelo, ''), 120), coalesce(x.responde, false), left(coalesce(x.estado, ''), 40), x.contador_total,
     CASE WHEN jsonb_typeof(x.contadores) = 'object' THEN x.contadores ELSE '{}'::jsonb END,
     CASE WHEN jsonb_typeof(x.toner) = 'array' THEN x.toner ELSE '[]'::jsonb END,
     coalesce(x.errores, '{}')
   FROM jsonb_to_recordset(lecturas) AS x(
-    leido_at timestamptz, ip text, nombre text, serie text, modelo text, responde boolean, estado text,
+    leido_at timestamptz, ip text, nombre text, serie text, mac text, modelo text, responde boolean, estado text,
     contador_total bigint, contadores jsonb, toner jsonb, errores text[])
   WHERE coalesce(x.ip, '') <> '';
   GET DIAGNOSTICS n = ROW_COUNT;

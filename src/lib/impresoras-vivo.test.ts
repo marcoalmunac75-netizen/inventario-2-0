@@ -5,6 +5,8 @@ import {
   alertasDe,
   estadoVivo,
   faltaActivar,
+  macDistinta,
+  normMac,
   haceTexto,
   ordenar,
   paginasDe,
@@ -22,6 +24,7 @@ const lectura = (p: Partial<LecturaImpresora>): LecturaImpresora => ({
   ip: "192.168.1.144",
   nombre: "1 Piso Comercial CBBL",
   serie: "3206X466438",
+  mac: "58:38:79:C5:9C:42",
   modelo: "RICOH IM 550F",
   responde: true,
   estado: "en-linea",
@@ -123,5 +126,25 @@ describe("datos auxiliares", () => {
     expect(haceTexto(130)).toBe("hace 2 h");
     expect(faltaActivar({ code: "PGRST202", message: "Could not find the function" })).toBe(true);
     expect(faltaActivar({ code: "42501" })).toBe(false);
+  });
+});
+
+describe("MAC", () => {
+  it("normaliza formatos con guiones, dos puntos o puntos y descarta textos", () => {
+    expect(normMac("58-38-79-c5-9c-42")).toBe("583879C59C42");
+    expect(normMac("5838.79C5.9C42")).toBe("583879C59C42");
+    expect(normMac("SIN INFORMACIÓN")).toBe("");
+    expect(normMac("")).toBe("");
+  });
+  it("avisa cuando la impresora informa otra MAC que la del inventario", () => {
+    const a = { ...activo("ACT-0304", "3206X466438", "10.0.0.1"), mac: "58-38-79-C5-9C-42" };
+    expect(macDistinta(lectura({}), a)).toBe(false);
+    expect(macDistinta(lectura({ mac: "58:38:79:C5:9A:F0" }), a)).toBe(true);
+    expect(macDistinta(lectura({ mac: "" }), a)).toBe(false);
+    expect(macDistinta(lectura({}), { ...a, mac: "SIN INFORMACIÓN" })).toBe(false);
+  });
+  it("une con el inventario por MAC si la serie no está", () => {
+    const inv = [{ ...activo("ACT-0297", "", "192.168.0.114"), mac: "58:38:79:c5:9c:42" }];
+    expect(activoDe(lectura({ serie: "", ip: "1.1.1.1" }), inv)?.id).toBe("ACT-0297");
   });
 });

@@ -82,11 +82,29 @@ export function ordenar(ls: LecturaImpresora[], ahora: Date) {
   );
 }
 
-/** Une la lectura con su activo del inventario: primero por serie, si no por IP. */
+/** MAC solo con sus 12 dígitos hexadecimales, o "" si no es una MAC (ej. "SIN INFORMACIÓN"). */
+export function normMac(m: string) {
+  const h = (m ?? "").toUpperCase().replace(/[^0-9A-F]/g, "");
+  return h.length === 12 &&
+    !/[G-Z]/i.test((m ?? "").replace(/[\s:.-]/g, "").replace(/[0-9A-F]/gi, ""))
+    ? h
+    : "";
+}
+
+/** La impresora informa una MAC distinta a la registrada en su activo. */
+export function macDistinta(l: Pick<LecturaImpresora, "mac">, activo: Activo | null) {
+  const a = activo ? normMac(activo.mac) : "";
+  const b = normMac(l.mac);
+  return !!a && !!b && a !== b;
+}
+
+/** Une la lectura con su activo del inventario: por serie, si no por MAC, si no por IP. */
 export function activoDe(l: LecturaImpresora, inventario: Activo[]) {
   const s = normSerie(l.serie);
+  const m = normMac(l.mac);
   return (
     (s && inventario.find((a) => a.serie && normSerie(a.serie) === s)) ||
+    (m && inventario.find((a) => normMac(a.mac) === m)) ||
     inventario.find((a) => a.ip.trim() === l.ip && /IMPRESORA/i.test(a.tipo)) ||
     null
   );

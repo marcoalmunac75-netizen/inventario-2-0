@@ -20,6 +20,7 @@ import {
   activoDe,
   alertasDe,
   esTonerUtil,
+  macDistinta,
   estadoVivo,
   faltaActivar,
   haceTexto,
@@ -199,7 +200,9 @@ function Fila({
       <td className="px-2 py-2.5">
         <div className="font-medium">{l.nombre || a?.area || l.ip}</div>
         <div className="text-xs text-muted-foreground">
-          {[l.ip, l.modelo || a?.modelo, l.serie && `S/N ${l.serie}`].filter(Boolean).join(" · ")}
+          {[l.ip, l.modelo || a?.modelo, l.serie && `S/N ${l.serie}`, l.mac && `MAC ${l.mac}`]
+            .filter(Boolean)
+            .join(" · ")}
         </div>
         {a && (
           <Link
@@ -267,7 +270,15 @@ function Fila({
               {x}
             </span>
           ))}
-          {e === "ok" && <span className="text-xs text-success">OK</span>}
+          {macDistinta(l, a) && (
+            <span
+              className="rounded bg-muted px-1.5 py-0.5 text-xs"
+              title={`En el inventario: ${a?.mac}`}
+            >
+              MAC distinta al inventario ({a?.mac})
+            </span>
+          )}
+          {e === "ok" && !macDistinta(l, a) && <span className="text-xs text-success">OK</span>}
         </div>
       </td>
     </tr>
