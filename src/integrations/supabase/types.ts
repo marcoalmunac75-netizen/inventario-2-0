@@ -196,6 +196,7 @@ export type Database = {
           id: number
           ip: string
           leido_at: string
+          mac: string
           modelo: string
           nombre: string
           responde: boolean
@@ -212,6 +213,7 @@ export type Database = {
           id?: never
           ip: string
           leido_at?: string
+          mac?: string
           modelo?: string
           nombre?: string
           responde: boolean
@@ -227,6 +229,7 @@ export type Database = {
           id?: never
           ip?: string
           leido_at?: string
+          mac?: string
           modelo?: string
           nombre?: string
           responde?: boolean
@@ -318,6 +321,7 @@ export type Database = {
           id: number
           ip: string
           leido_at: string
+          mac: string
           modelo: string
           nombre: string
           responde: boolean
