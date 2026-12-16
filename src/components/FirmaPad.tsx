@@ -76,7 +76,7 @@ export function FirmaPad({ label, nombre }: { label: string; nombre: string }) {
         <canvas
           ref={canvas}
           aria-label={`Firma: ${label}`}
-          className="h-28 w-full touch-none rounded-md border border-dashed border-slate-300 bg-white print:rounded-none print:border-0"
+          className="h-28 w-full touch-none print:h-20 rounded-md border border-dashed border-slate-300 bg-white print:rounded-none print:border-0"
           onPointerDown={empezar}
           onPointerMove={mover}
           onPointerUp={terminar}

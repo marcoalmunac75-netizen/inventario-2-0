@@ -15,8 +15,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { useProfile } from "@/lib/auth";
-import { useInventory, type Activo } from "@/lib/inventory";
+import { toast } from "sonner";
+import { useIsAdmin, useProfile } from "@/lib/auth";
+import { useInventory, useUpdateEstado, type Activo } from "@/lib/inventory";
 
 export const Route = createFileRoute("/_authenticated/acta")({
   head: () => ({
@@ -55,6 +56,18 @@ const COMPROMISO =
   "Me comprometo a cuidarlo, no instalar software no autorizado, no prestarlo a terceros e informar de inmediato a la " +
   "Gerencia de Informática cualquier falla, daño, pérdida o robo. Devolveré el equipo y sus accesorios cuando me sea " +
   "solicitado o al término de mi relación laboral.";
+
+/** Compromiso para un préstamo temporal. Revísalo con RR.HH. o Legal. */
+const compromisoPrestamo = (devolucion: string) =>
+  "Declaro recibir en préstamo temporal el equipo descrito en este documento, en el estado indicado, para uso " +
+  "exclusivamente laboral. El equipo sigue siendo propiedad de la empresa y está a cargo de la Gerencia de Informática. " +
+  "Me comprometo a cuidarlo, no instalar software no autorizado, no prestarlo a terceros e informar de inmediato " +
+  "cualquier falla, daño, pérdida o robo. " +
+  (devolucion
+    ? `Devolveré el equipo y sus accesorios a más tardar el ${devolucion}, o antes si me es solicitado.`
+    : "Devolveré el equipo y sus accesorios cuando la Gerencia de Informática lo solicite.");
+
+type TipoEntrega = "asignacion" | "prestamo";
 
 const hoyISO = () => {
   const d = new Date();
@@ -175,6 +188,15 @@ function Formulario({ activo, entregadoPor }: { activo: Activo; entregadoPor: st
   const [accesorios, setAccesorios] = useState<string[]>([]);
   const [otros, setOtros] = useState("");
   const [obs, setObs] = useState("");
+  const [tipo, setTipo] = useState<TipoEntrega>(
+    activo.estado === "PRÉSTAMO" ? "prestamo" : "asignacion",
+  );
+  const [devolucion, setDevolucion] = useState("");
+  const [motivo, setMotivo] = useState("");
+  const prestamo = tipo === "prestamo";
+  const { user } = Route.useRouteContext();
+  const isAdmin = useIsAdmin(user.id);
+  const updEstado = useUpdateEstado();
 
   // El perfil puede cargar después que la página.
   useEffect(() => {
@@ -184,12 +206,12 @@ function Formulario({ activo, entregadoPor }: { activo: Activo; entregadoPor: st
   const toggle = (a: string, on: boolean) =>
     setAccesorios((l) => (on ? [...l, a] : l.filter((x) => x !== a)));
   const listaAccesorios = [...accesorios, ...(otros.trim() ? [otros.trim()] : [])];
-  const numero = `${activo.id}-${fecha.replaceAll("-", "")}`;
+  const numero = `${prestamo ? "PR-" : ""}${activo.id}-${fecha.replaceAll("-", "")}`;
 
   const descargar = () => {
     // El nombre del PDF lo toma el navegador desde el título de la página.
     const anterior = document.title;
-    document.title = `Acta ${activo.id} ${recibe}`.trim();
+    document.title = `Acta ${prestamo ? "prestamo " : ""}${activo.id} ${recibe}`.trim();
     window.print();
     document.title = anterior;
   };
@@ -213,6 +235,68 @@ function Formulario({ activo, entregadoPor }: { activo: Activo; entregadoPor: st
     <div className="grid gap-4 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] print:block">
       {/* Panel de datos: no sale en el PDF */}
       <div className="panel h-fit space-y-3 print:hidden">
+        <div className="grid gap-1.5">
+          <Label>Tipo de entrega</Label>
+          <Select value={tipo} onValueChange={(v) => setTipo(v as TipoEntrega)}>
+            <SelectTrigger aria-label="Tipo de entrega">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="asignacion">Asignación</SelectItem>
+              <SelectItem value="prestamo">Préstamo (temporal)</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        {prestamo && (
+          <div className="space-y-3 rounded-md border border-primary/30 bg-primary/5 p-3">
+            <div className="grid gap-1.5">
+              <Label htmlFor="a-devolucion">Fecha de devolución</Label>
+              <Input
+                id="a-devolucion"
+                type="date"
+                min={fecha}
+                value={devolucion}
+                onChange={(e) => setDevolucion(e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">
+                {devolucion && devolucion < fecha
+                  ? "La devolución es anterior a la entrega."
+                  : "Si la dejas vacía, el acta dice que se devuelve cuando Informática lo pida."}
+              </p>
+            </div>
+            <Campo
+              id="a-motivo"
+              label="Motivo del préstamo"
+              value={motivo}
+              onChange={setMotivo}
+              placeholder="Ej. reemplazo mientras se repara su equipo"
+            />
+            {activo.estado !== "PRÉSTAMO" && (
+              <div className="text-xs text-muted-foreground">
+                En el inventario este equipo figura como <b>{activo.estado || "sin estado"}</b>.
+                {isAdmin && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="mt-2 w-full"
+                    disabled={updEstado.isPending}
+                    onClick={() =>
+                      updEstado.mutate(
+                        { id: activo.id, estado: "PRÉSTAMO" },
+                        {
+                          onSuccess: () => toast.success(`${activo.id} quedó en estado PRÉSTAMO`),
+                          onError: () => toast.error("No se pudo cambiar el estado"),
+                        },
+                      )
+                    }
+                  >
+                    Cambiar estado a PRÉSTAMO
+                  </Button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
         <Campo id="a-recibe" label="Recibe (nombre completo)" value={recibe} onChange={setRecibe} />
         <Campo id="a-rut" label="RUT" value={rut} onChange={setRut} placeholder="12.345.678-9" />
         <Campo id="a-cargo" label="Cargo o área" value={cargo} onChange={setCargo} />
@@ -292,7 +376,9 @@ function Formulario({ activo, entregadoPor }: { activo: Activo; entregadoPor: st
             <div className="text-xs uppercase tracking-wide text-slate-500">
               {activo.empresa || "Gerencia de Informática"}
             </div>
-            <h2 className="text-lg font-bold">ACTA DE ENTREGA DE EQUIPO</h2>
+            <h2 className="text-lg font-bold">
+              {prestamo ? "ACTA DE ENTREGA DE EQUIPO EN PRÉSTAMO" : "ACTA DE ENTREGA DE EQUIPO"}
+            </h2>
           </div>
           <div className="text-right text-xs">
             <div>
@@ -301,6 +387,16 @@ function Formulario({ activo, entregadoPor }: { activo: Activo; entregadoPor: st
             <div>Fecha: {ddmmaaaa(fecha)}</div>
           </div>
         </header>
+
+        {prestamo && (
+          <p className="mt-3 rounded border-2 border-slate-900 px-3 py-1.5">
+            <b>PRÉSTAMO TEMPORAL</b> · Devolución:{" "}
+            <b>
+              {devolucion ? ddmmaaaa(devolucion) : "cuando la Gerencia de Informática lo solicite"}
+            </b>
+            {motivo.trim() && <> · Motivo: {motivo.trim()}</>}
+          </p>
+        )}
 
         <section className="mt-4">
           <h3 className="mb-1 font-semibold">1. Datos de quien recibe</h3>
@@ -315,22 +411,23 @@ function Formulario({ activo, entregadoPor }: { activo: Activo; entregadoPor: st
         </section>
 
         <section className="mt-4">
-          <h3 className="mb-1 font-semibold">2. Equipo entregado</h3>
+          <h3 className="mb-1 font-semibold">2. Equipo {prestamo ? "prestado" : "entregado"}</h3>
           <table className="w-full border-collapse text-left">
             <tbody>
               {equipo.map(([k, v]) => (
                 <tr key={k} className="border-b border-slate-200">
-                  <th className="w-44 py-1 pr-3 font-normal text-slate-500">{k}</th>
-                  <td className="py-1">{v}</td>
+                  <th className="w-44 py-1 pr-3 print:py-0.5 font-normal text-slate-500">{k}</th>
+                  <td className="py-1 print:py-0.5">{v}</td>
                 </tr>
               ))}
+
               <tr className="border-b border-slate-200">
-                <th className="py-1 pr-3 font-normal text-slate-500">Estado</th>
-                <td className="py-1">{condicion}</td>
+                <th className="py-1 pr-3 font-normal print:py-0.5 text-slate-500">Estado</th>
+                <td className="py-1 print:py-0.5">{condicion}</td>
               </tr>
               <tr className="border-b border-slate-200">
-                <th className="py-1 pr-3 font-normal text-slate-500">Accesorios</th>
-                <td className="py-1">
+                <th className="py-1 pr-3 font-normal print:py-0.5 text-slate-500">Accesorios</th>
+                <td className="py-1 print:py-0.5">
                   {listaAccesorios.length ? listaAccesorios.join(", ") : "Ninguno"}
                 </td>
               </tr>
@@ -346,11 +443,13 @@ function Formulario({ activo, entregadoPor }: { activo: Activo; entregadoPor: st
 
         <section className="mt-4">
           <h3 className="mb-1 font-semibold">3. Compromiso de uso</h3>
-          <p className="text-justify">{COMPROMISO}</p>
+          <p className="text-justify">
+            {prestamo ? compromisoPrestamo(devolucion ? ddmmaaaa(devolucion) : "") : COMPROMISO}
+          </p>
         </section>
 
-        <section className="mt-8 grid grid-cols-2 gap-8 break-inside-avoid">
-          <FirmaPad label="Recibe conforme" nombre={recibe} />
+        <section className="mt-8 grid grid-cols-2 gap-8 break-inside-avoid print:mt-6">
+          <FirmaPad label={prestamo ? "Recibe en préstamo" : "Recibe conforme"} nombre={recibe} />
           <FirmaPad label="Entrega · Gerencia de Informática" nombre={entrega} />
         </section>
       </article>
