@@ -4,6 +4,7 @@ import {
   activoDe,
   alertasDe,
   estadoVivo,
+  controlSerie,
   faltaActivar,
   macDistinta,
   normMac,
@@ -146,5 +147,42 @@ describe("MAC", () => {
   it("une con el inventario por MAC si la serie no está", () => {
     const inv = [{ ...activo("ACT-0297", "", "192.168.0.114"), mac: "58:38:79:c5:9c:42" }];
     expect(activoDe(lectura({ serie: "", ip: "1.1.1.1" }), inv)?.id).toBe("ACT-0297");
+  });
+});
+
+describe("controlSerie", () => {
+  const inv = [
+    activo("ACT-0304", "3206X466438", "192.168.1.144"),
+    activo("ACT-0309", "3206X466456", "192.168.2.7"),
+    activo("ACT-0297", "OTRA-SERIE", "192.168.0.133"),
+  ];
+  it("ok cuando la serie y la IP coinciden con el inventario", () => {
+    expect(controlSerie(lectura({}), inv)).toMatchObject({
+      tipo: "ok",
+      activo: { id: "ACT-0304" },
+    });
+  });
+  it("avisa si la serie está registrada con otra IP", () => {
+    expect(controlSerie(lectura({ serie: "3206X466456", ip: "192.168.2.27" }), inv)).toMatchObject({
+      tipo: "ip-distinta",
+      activo: { id: "ACT-0309" },
+    });
+  });
+  it("avisa si en esa IP el inventario tiene otra impresora", () => {
+    expect(controlSerie(lectura({ serie: "3205XC62387", ip: "192.168.0.133" }), inv)).toMatchObject(
+      {
+        tipo: "distinta",
+        activo: { id: "ACT-0297" },
+      },
+    );
+  });
+  it("avisa si la serie no está en el inventario", () => {
+    expect(controlSerie(lectura({ serie: "NUEVA123", ip: "10.9.9.9" }), inv)).toEqual({
+      tipo: "no-registrada",
+    });
+  });
+  it("no revisa si la impresora no responde o no informa serie", () => {
+    expect(controlSerie(lectura({ responde: false }), inv)).toBeNull();
+    expect(controlSerie(lectura({ serie: "" }), inv)).toBeNull();
   });
 });

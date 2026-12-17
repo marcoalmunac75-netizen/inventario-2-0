@@ -19,8 +19,8 @@ import { formatFechaHora } from "@/lib/eventos";
 import {
   activoDe,
   alertasDe,
+  controlSerie,
   esTonerUtil,
-  macDistinta,
   estadoVivo,
   faltaActivar,
   haceTexto,
@@ -195,6 +195,7 @@ function Fila({
   const p = paginasDe(diarias, l.ip, ahora);
   const alertas = e === "caida" || e === "sin-datos" ? [] : alertasDe(l);
   const ts = toners(l).filter(esTonerUtil);
+  const cs = controlSerie(l, inventario);
   return (
     <tr className="border-b align-top last:border-0">
       <td className="px-2 py-2.5">
@@ -270,15 +271,25 @@ function Fila({
               {x}
             </span>
           ))}
-          {macDistinta(l, a) && (
-            <span
-              className="rounded bg-muted px-1.5 py-0.5 text-xs"
-              title={`En el inventario: ${a?.mac}`}
-            >
-              MAC distinta al inventario ({a?.mac})
+          {cs?.tipo === "distinta" && (
+            <span className="rounded bg-muted px-1.5 py-0.5 text-xs">
+              Serie distinta: en esta IP el inventario tiene {cs.activo.id} (S/N{" "}
+              {cs.activo.serie || "sin serie"})
             </span>
           )}
-          {e === "ok" && !macDistinta(l, a) && <span className="text-xs text-success">OK</span>}
+          {cs?.tipo === "no-registrada" && (
+            <span className="rounded bg-muted px-1.5 py-0.5 text-xs">
+              Serie no registrada en el inventario
+            </span>
+          )}
+          {cs?.tipo === "ip-distinta" && (
+            <span className="rounded bg-muted px-1.5 py-0.5 text-xs">
+              {cs.activo.id} figura con IP {cs.activo.ip} en el inventario
+            </span>
+          )}
+          {e === "ok" && (!cs || cs.tipo === "ok") && (
+            <span className="text-xs text-success">OK</span>
+          )}
         </div>
       </td>
     </tr>

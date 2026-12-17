@@ -98,6 +98,34 @@ export function macDistinta(l: Pick<LecturaImpresora, "mac">, activo: Activo | n
   return !!a && !!b && a !== b;
 }
 
+export type ControlSerie =
+  | { tipo: "ok"; activo: Activo }
+  | { tipo: "distinta"; activo: Activo }
+  | { tipo: "no-registrada" }
+  | { tipo: "ip-distinta"; activo: Activo };
+
+/**
+ * Compara la serie que informa la impresora con el inventario.
+ * - ok: hay un activo con esa serie y la misma IP.
+ * - ip-distinta: la serie está en el inventario, pero registrada con otra IP.
+ * - distinta: en esa IP el inventario tiene otra impresora (otra serie): se cambió o el dato está mal.
+ * - no-registrada: ningún activo tiene esa serie ni esa IP.
+ * Sin respuesta o sin serie informada: null (no se puede revisar).
+ */
+export function controlSerie(l: LecturaImpresora, inventario: Activo[]): ControlSerie | null {
+  const s = normSerie(l.serie);
+  if (!l.responde || !s) return null;
+  const porSerie = inventario.find((a) => a.serie && normSerie(a.serie) === s);
+  if (porSerie) {
+    const ip = porSerie.ip.trim();
+    return /^\d+\.\d+\.\d+\.\d+$/.test(ip) && ip !== l.ip
+      ? { tipo: "ip-distinta", activo: porSerie }
+      : { tipo: "ok", activo: porSerie };
+  }
+  const porIp = inventario.find((a) => a.ip.trim() === l.ip && /IMPRESORA/i.test(a.tipo));
+  return porIp ? { tipo: "distinta", activo: porIp } : { tipo: "no-registrada" };
+}
+
 /** Une la lectura con su activo del inventario: por serie, si no por MAC, si no por IP. */
 export function activoDe(l: LecturaImpresora, inventario: Activo[]) {
   const s = normSerie(l.serie);
