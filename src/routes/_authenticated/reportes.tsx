@@ -98,8 +98,10 @@ function Reportes() {
               ["Activos sin garantía informada", sin("garantia")],
               [
                 "Activos sin sistema operativo informado",
-                list.filter((a) => sinDato(a.so) && ["NOTEBOOK", "PC", "MINI PC"].includes(a.tipo))
-                  .length,
+                list.filter(
+                  (a) =>
+                    sinDato(a.so) && ["NOTEBOOK", "PC", "MINI PC", "SERVIDOR"].includes(a.tipo),
+                ).length,
               ],
               ["Activos sin IP informada", sin("ip")],
             ]}

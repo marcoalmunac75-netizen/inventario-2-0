@@ -60,6 +60,15 @@ function useAhora() {
   return ahora;
 }
 
+/** "Tóner negro" → "Negro", "Black Toner" → "Black"; si queda vacío, "Tóner". */
+function colorToner(nombre: string) {
+  const c = nombre
+    .replace(/\uFFFD/g, "ó")
+    .replace(/\s*(t[oó]ner|cartucho|cartridge)\s*/gi, " ")
+    .trim();
+  return c ? c.charAt(0).toUpperCase() + c.slice(1) : "Tóner";
+}
+
 export function ImpresorasEnVivo({
   inventario,
   isAdmin,
@@ -248,8 +257,8 @@ function Fila({
                   style={{ width: `${t.pct ?? 0}%` }}
                 />
               </div>
-              <span className="w-24 truncate text-muted-foreground">
-                {t.nombre.replace(/\s*toner\s*/i, " ").trim() || t.nombre}{" "}
+              <span className="w-16 truncate text-muted-foreground">{colorToner(t.nombre)}</span>
+              <span className="w-12 text-right tabular-nums">
                 {t.pct !== null ? `${t.pct}%` : "con carga"}
               </span>
             </div>

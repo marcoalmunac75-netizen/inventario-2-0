@@ -102,6 +102,8 @@ const CATALOGOS: Partial<Record<keyof Activo, Record<string, string>>> = {
   }),
   tipo: catalogo(TIPOS, {
     NOTEBOOKS: "NOTEBOOK",
+    SERVIDORES: "SERVIDOR",
+    SERVER: "SERVIDOR",
     MONITORES: "MONITOR",
     IMPRESORAS: "IMPRESORA",
     PCS: "PC",

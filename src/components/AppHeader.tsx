@@ -375,6 +375,7 @@ const PLURAL: Record<string, string> = {
   "IMPRESORA DE CHEQUES": "Impresoras de cheques",
   NVR: "NVR",
   "MINI PC": "Mini PC",
+  SERVIDOR: "Servidores",
   "FIREWALL / SEGURIDAD DE RED": "Firewall / Seg. de red",
   OPERATIVO: "Operativos",
   "EQUIPO NUEVO": "Equipos nuevos",

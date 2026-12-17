@@ -133,3 +133,12 @@ describe("estado PRÉSTAMO", () => {
     expect(revisarCalidad([act({ estado: "PRÉSTAMO" })])).toEqual([]);
   });
 });
+
+describe("tipo SERVIDOR", () => {
+  it("lleva SERVER y SERVIDORES al valor estándar", () => {
+    for (const v of ["server", "Servidores"]) {
+      const r = revisarCalidad([act({ tipo: v })]);
+      expect(r.find((c) => c.campo === "tipo")?.despues).toBe("SERVIDOR");
+    }
+  });
+});

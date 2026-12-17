@@ -14,6 +14,7 @@ export const TIPOS = [
   "IMPRESORA DE CHEQUES",
   "NVR",
   "MINI PC",
+  "SERVIDOR",
   "FIREWALL / SEGURIDAD DE RED",
   "ACCESS POINT",
   "CELULAR",
