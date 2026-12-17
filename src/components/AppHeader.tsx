@@ -102,7 +102,9 @@ export function AppHeader() {
   const visible = items.filter((it) => !it.admin || isAdmin);
   const { pathname } = useLocation();
   const enGestion = gestion.some((g) => pathname === g.to || pathname.startsWith(`${g.to}/`));
-  const enReportes = ["/reportes", "/antiguedad", "/movimientos"].includes(pathname);
+  const enReportes = ["/reportes", "/antiguedad", "/movimientos", "/consumo-impresion"].includes(
+    pathname,
+  );
   const list = useInventory();
   const porVencer = useMemo(() => {
     const hoy = hoyISO();
@@ -241,6 +243,20 @@ export function AppHeader() {
                     <span className="block font-medium">Movimientos del mes</span>
                     <span className="block text-xs text-muted-foreground">
                       Altas, bajas, entregas, préstamos y traslados
+                    </span>
+                  </span>
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link
+                  to="/consumo-impresion"
+                  className="flex cursor-pointer items-start gap-2.5 py-2"
+                >
+                  <Printer className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium">Consumo de impresión</span>
+                    <span className="block text-xs text-muted-foreground">
+                      Páginas por impresora y ubicación, mes a mes
                     </span>
                   </span>
                 </Link>
