@@ -14,6 +14,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedActaRouteImport } from './routes/_authenticated/acta'
+import { Route as AuthenticatedAntiguedadRouteImport } from './routes/_authenticated/antiguedad'
 import { Route as AuthenticatedCalidadRouteImport } from './routes/_authenticated/calidad'
 import { Route as AuthenticatedDevolucionRouteImport } from './routes/_authenticated/devolucion'
 import { Route as AuthenticatedEtiquetasRouteImport } from './routes/_authenticated/etiquetas'
@@ -50,6 +51,11 @@ const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
 const AuthenticatedActaRoute = AuthenticatedActaRouteImport.update({
   id: '/acta',
   path: '/acta',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAntiguedadRoute = AuthenticatedAntiguedadRouteImport.update({
+  id: '/antiguedad',
+  path: '/antiguedad',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedCalidadRoute = AuthenticatedCalidadRouteImport.update({
@@ -123,6 +129,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/acta': typeof AuthenticatedActaRoute
+  '/antiguedad': typeof AuthenticatedAntiguedadRoute
   '/calidad': typeof AuthenticatedCalidadRoute
   '/devolucion': typeof AuthenticatedDevolucionRoute
   '/etiquetas': typeof AuthenticatedEtiquetasRoute
@@ -141,6 +148,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/acta': typeof AuthenticatedActaRoute
+  '/antiguedad': typeof AuthenticatedAntiguedadRoute
   '/calidad': typeof AuthenticatedCalidadRoute
   '/devolucion': typeof AuthenticatedDevolucionRoute
   '/etiquetas': typeof AuthenticatedEtiquetasRoute
@@ -162,6 +170,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/acta': typeof AuthenticatedActaRoute
+  '/_authenticated/antiguedad': typeof AuthenticatedAntiguedadRoute
   '/_authenticated/calidad': typeof AuthenticatedCalidadRoute
   '/_authenticated/devolucion': typeof AuthenticatedDevolucionRoute
   '/_authenticated/etiquetas': typeof AuthenticatedEtiquetasRoute
@@ -184,6 +193,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/acta'
+    | '/antiguedad'
     | '/calidad'
     | '/devolucion'
     | '/etiquetas'
@@ -202,6 +212,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/acta'
+    | '/antiguedad'
     | '/calidad'
     | '/devolucion'
     | '/etiquetas'
@@ -222,6 +233,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/reset-password'
     | '/_authenticated/acta'
+    | '/_authenticated/antiguedad'
     | '/_authenticated/calidad'
     | '/_authenticated/devolucion'
     | '/_authenticated/etiquetas'
@@ -279,6 +291,13 @@ declare module '@tanstack/react-router' {
       path: '/acta'
       fullPath: '/acta'
       preLoaderRoute: typeof AuthenticatedActaRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/antiguedad': {
+      id: '/_authenticated/antiguedad'
+      path: '/antiguedad'
+      fullPath: '/antiguedad'
+      preLoaderRoute: typeof AuthenticatedAntiguedadRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/calidad': {
@@ -377,6 +396,7 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedActaRoute: typeof AuthenticatedActaRoute
+  AuthenticatedAntiguedadRoute: typeof AuthenticatedAntiguedadRoute
   AuthenticatedCalidadRoute: typeof AuthenticatedCalidadRoute
   AuthenticatedDevolucionRoute: typeof AuthenticatedDevolucionRoute
   AuthenticatedEtiquetasRoute: typeof AuthenticatedEtiquetasRoute
@@ -395,6 +415,7 @@ interface AuthenticatedRouteRouteChildren {
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedActaRoute: AuthenticatedActaRoute,
+  AuthenticatedAntiguedadRoute: AuthenticatedAntiguedadRoute,
   AuthenticatedCalidadRoute: AuthenticatedCalidadRoute,
   AuthenticatedDevolucionRoute: AuthenticatedDevolucionRoute,
   AuthenticatedEtiquetasRoute: AuthenticatedEtiquetasRoute,

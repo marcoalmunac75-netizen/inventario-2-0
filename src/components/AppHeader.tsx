@@ -20,6 +20,7 @@ import {
   PackageCheck,
   FileDown,
   Download,
+  Hourglass,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -100,7 +101,7 @@ export function AppHeader() {
   const visible = items.filter((it) => !it.admin || isAdmin);
   const { pathname } = useLocation();
   const enGestion = gestion.some((g) => pathname === g.to || pathname.startsWith(`${g.to}/`));
-  const enReportes = pathname === "/reportes";
+  const enReportes = pathname === "/reportes" || pathname === "/antiguedad";
   const list = useInventory();
   const porVencer = useMemo(() => {
     const hoy = hoyISO();
@@ -221,6 +222,18 @@ export function AppHeader() {
                   </span>
                 </Link>
               </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link to="/antiguedad" className="flex cursor-pointer items-start gap-2.5 py-2">
+                  <Hourglass className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium">Antigüedad del parque</span>
+                    <span className="block text-xs text-muted-foreground">
+                      Edad de los equipos por empresa, área y tipo
+                    </span>
+                  </span>
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
               <DropdownMenuItem asChild>
                 <Link
                   to="/reportes"
