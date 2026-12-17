@@ -18,6 +18,7 @@ import { Route as AuthenticatedAntiguedadRouteImport } from './routes/_authentic
 import { Route as AuthenticatedCalidadRouteImport } from './routes/_authenticated/calidad'
 import { Route as AuthenticatedConsumoImpresionRouteImport } from './routes/_authenticated/consumo-impresion'
 import { Route as AuthenticatedDevolucionRouteImport } from './routes/_authenticated/devolucion'
+import { Route as AuthenticatedDisponibilidadImpresorasRouteImport } from './routes/_authenticated/disponibilidad-impresoras'
 import { Route as AuthenticatedEtiquetasRouteImport } from './routes/_authenticated/etiquetas'
 import { Route as AuthenticatedGarantiasRouteImport } from './routes/_authenticated/garantias'
 import { Route as AuthenticatedHistorialRouteImport } from './routes/_authenticated/historial'
@@ -76,6 +77,12 @@ const AuthenticatedDevolucionRoute = AuthenticatedDevolucionRouteImport.update({
   path: '/devolucion',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedDisponibilidadImpresorasRoute =
+  AuthenticatedDisponibilidadImpresorasRouteImport.update({
+    id: '/disponibilidad-impresoras',
+    path: '/disponibilidad-impresoras',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedEtiquetasRoute = AuthenticatedEtiquetasRouteImport.update({
   id: '/etiquetas',
   path: '/etiquetas',
@@ -147,6 +154,7 @@ export interface FileRoutesByFullPath {
   '/calidad': typeof AuthenticatedCalidadRoute
   '/consumo-impresion': typeof AuthenticatedConsumoImpresionRoute
   '/devolucion': typeof AuthenticatedDevolucionRoute
+  '/disponibilidad-impresoras': typeof AuthenticatedDisponibilidadImpresorasRoute
   '/etiquetas': typeof AuthenticatedEtiquetasRoute
   '/garantias': typeof AuthenticatedGarantiasRoute
   '/historial': typeof AuthenticatedHistorialRoute
@@ -168,6 +176,7 @@ export interface FileRoutesByTo {
   '/calidad': typeof AuthenticatedCalidadRoute
   '/consumo-impresion': typeof AuthenticatedConsumoImpresionRoute
   '/devolucion': typeof AuthenticatedDevolucionRoute
+  '/disponibilidad-impresoras': typeof AuthenticatedDisponibilidadImpresorasRoute
   '/etiquetas': typeof AuthenticatedEtiquetasRoute
   '/garantias': typeof AuthenticatedGarantiasRoute
   '/historial': typeof AuthenticatedHistorialRoute
@@ -192,6 +201,7 @@ export interface FileRoutesById {
   '/_authenticated/calidad': typeof AuthenticatedCalidadRoute
   '/_authenticated/consumo-impresion': typeof AuthenticatedConsumoImpresionRoute
   '/_authenticated/devolucion': typeof AuthenticatedDevolucionRoute
+  '/_authenticated/disponibilidad-impresoras': typeof AuthenticatedDisponibilidadImpresorasRoute
   '/_authenticated/etiquetas': typeof AuthenticatedEtiquetasRoute
   '/_authenticated/garantias': typeof AuthenticatedGarantiasRoute
   '/_authenticated/historial': typeof AuthenticatedHistorialRoute
@@ -217,6 +227,7 @@ export interface FileRouteTypes {
     | '/calidad'
     | '/consumo-impresion'
     | '/devolucion'
+    | '/disponibilidad-impresoras'
     | '/etiquetas'
     | '/garantias'
     | '/historial'
@@ -238,6 +249,7 @@ export interface FileRouteTypes {
     | '/calidad'
     | '/consumo-impresion'
     | '/devolucion'
+    | '/disponibilidad-impresoras'
     | '/etiquetas'
     | '/garantias'
     | '/historial'
@@ -261,6 +273,7 @@ export interface FileRouteTypes {
     | '/_authenticated/calidad'
     | '/_authenticated/consumo-impresion'
     | '/_authenticated/devolucion'
+    | '/_authenticated/disponibilidad-impresoras'
     | '/_authenticated/etiquetas'
     | '/_authenticated/garantias'
     | '/_authenticated/historial'
@@ -345,6 +358,13 @@ declare module '@tanstack/react-router' {
       path: '/devolucion'
       fullPath: '/devolucion'
       preLoaderRoute: typeof AuthenticatedDevolucionRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/disponibilidad-impresoras': {
+      id: '/_authenticated/disponibilidad-impresoras'
+      path: '/disponibilidad-impresoras'
+      fullPath: '/disponibilidad-impresoras'
+      preLoaderRoute: typeof AuthenticatedDisponibilidadImpresorasRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/etiquetas': {
@@ -440,6 +460,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedCalidadRoute: typeof AuthenticatedCalidadRoute
   AuthenticatedConsumoImpresionRoute: typeof AuthenticatedConsumoImpresionRoute
   AuthenticatedDevolucionRoute: typeof AuthenticatedDevolucionRoute
+  AuthenticatedDisponibilidadImpresorasRoute: typeof AuthenticatedDisponibilidadImpresorasRoute
   AuthenticatedEtiquetasRoute: typeof AuthenticatedEtiquetasRoute
   AuthenticatedGarantiasRoute: typeof AuthenticatedGarantiasRoute
   AuthenticatedHistorialRoute: typeof AuthenticatedHistorialRoute
@@ -461,6 +482,8 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedCalidadRoute: AuthenticatedCalidadRoute,
   AuthenticatedConsumoImpresionRoute: AuthenticatedConsumoImpresionRoute,
   AuthenticatedDevolucionRoute: AuthenticatedDevolucionRoute,
+  AuthenticatedDisponibilidadImpresorasRoute:
+    AuthenticatedDisponibilidadImpresorasRoute,
   AuthenticatedEtiquetasRoute: AuthenticatedEtiquetasRoute,
   AuthenticatedGarantiasRoute: AuthenticatedGarantiasRoute,
   AuthenticatedHistorialRoute: AuthenticatedHistorialRoute,

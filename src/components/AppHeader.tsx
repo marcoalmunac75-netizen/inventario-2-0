@@ -22,6 +22,7 @@ import {
   Download,
   Hourglass,
   ArrowLeftRight,
+  Activity,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -257,6 +258,20 @@ export function AppHeader() {
                     <span className="block font-medium">Consumo de impresión</span>
                     <span className="block text-xs text-muted-foreground">
                       Páginas por impresora y ubicación, mes a mes
+                    </span>
+                  </span>
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link
+                  to="/disponibilidad-impresoras"
+                  className="flex cursor-pointer items-start gap-2.5 py-2"
+                >
+                  <Activity className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium">Disponibilidad de impresoras</span>
+                    <span className="block text-xs text-muted-foreground">
+                      Horas caídas, atascos y alertas del mes
                     </span>
                   </span>
                 </Link>
