@@ -18,6 +18,8 @@ import {
   Printer,
   QrCode,
   PackageCheck,
+  FileDown,
+  Download,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -29,6 +31,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { signOut, useIsAdmin, useProfile } from "@/lib/auth";
 import { estadoGarantia, hoyISO } from "@/lib/garantia";
+import { exportarCsv, hoyArchivo } from "@/lib/exportar";
 import { useInventory } from "@/lib/inventory";
 
 const items = [
@@ -37,10 +40,7 @@ const items = [
   { to: "/nuevo", label: "Nuevo activo", icon: Plus, admin: true },
 ] as const;
 
-const itemsFinal = [
-  { to: "/reportes", label: "Reportes", icon: Columns3, admin: false },
-  { to: "/usuarios", label: "Usuarios", icon: Users, admin: false },
-] as const;
+const itemsFinal = [{ to: "/usuarios", label: "Usuarios", icon: Users, admin: false }] as const;
 
 /** Herramientas agrupadas bajo "Gestión". */
 const gestion = [
@@ -100,6 +100,7 @@ export function AppHeader() {
   const visible = items.filter((it) => !it.admin || isAdmin);
   const { pathname } = useLocation();
   const enGestion = gestion.some((g) => pathname === g.to || pathname.startsWith(`${g.to}/`));
+  const enReportes = pathname === "/reportes";
   const list = useInventory();
   const porVencer = useMemo(() => {
     const hoy = hoyISO();
@@ -192,6 +193,62 @@ export function AppHeader() {
                   </Link>
                 </DropdownMenuItem>
               ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              className={`nav-pill ${enReportes ? "nav-pill-active" : ""}`}
+              aria-current={enReportes ? "page" : undefined}
+            >
+              <Columns3 className="h-4 w-4" />
+              Reportes
+              <ChevronDown className="h-3.5 w-3.5 opacity-70" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-64">
+              <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+                Reportes e informes
+              </DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild>
+                <Link to="/reportes" className="flex cursor-pointer items-start gap-2.5 py-2">
+                  <Columns3 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium">Ver reportes</span>
+                    <span className="block text-xs text-muted-foreground">
+                      Indicadores por tipo, estado, empresa y área
+                    </span>
+                  </span>
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link
+                  to="/reportes"
+                  search={{ imprimir: true }}
+                  className="flex cursor-pointer items-start gap-2.5 py-2"
+                >
+                  <FileDown className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium">Exportar a PDF</span>
+                    <span className="block text-xs text-muted-foreground">
+                      Reporte de indicadores para imprimir o guardar
+                    </span>
+                  </span>
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="flex cursor-pointer items-start gap-2.5 py-2"
+                disabled={list.length === 0}
+                onSelect={() => exportarCsv(list, `inventario-ti-${hoyArchivo()}.csv`)}
+              >
+                <Download className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium">Exportar a Excel (CSV)</span>
+                  <span className="block text-xs text-muted-foreground">
+                    Todo el inventario ({list.length} activos)
+                  </span>
+                </span>
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
 

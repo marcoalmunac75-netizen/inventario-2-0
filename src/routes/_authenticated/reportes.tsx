@@ -1,12 +1,18 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { Download, FileDown } from "lucide-react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { PageTitle, StatCard, estadoTone, pretty } from "@/components/AppHeader";
 import { Button } from "@/components/ui/button";
 import { useProfile } from "@/lib/auth";
 import { sinDato } from "@/lib/calidad";
-import { countBy, distinct, toCsv, useInventory, type Activo } from "@/lib/inventory";
+import { Download } from "lucide-react";
+import { exportarCsv, hoyArchivo } from "@/lib/exportar";
+import { countBy, distinct, useInventory, type Activo } from "@/lib/inventory";
 
 export const Route = createFileRoute("/_authenticated/reportes")({
+  validateSearch: (s: Record<string, unknown>): { imprimir?: boolean } =>
+    s["imprimir"] === true || s["imprimir"] === "1" || s["imprimir"] === 1
+      ? { imprimir: true }
+      : {},
   head: () => ({
     meta: [
       { title: "Reportes · Inventario TI" },
@@ -35,34 +41,26 @@ function Reportes() {
 
   const { user } = Route.useRouteContext();
   const profile = useProfile(user.id);
-  const exportar = () => exportarCsv(list, `inventario-ti-${hoy()}.csv`);
-  const exportarPdf = () => {
-    // El navegador propone el título de la página como nombre del PDF.
-    const anterior = document.title;
-    document.title = `Reporte Inventario TI ${hoy()}`;
-    window.print();
-    document.title = anterior;
-  };
+  // "Reportes > Exportar a PDF" abre esta página con ?imprimir=1: cuando los datos están listos se imprime.
+  const { imprimir } = Route.useSearch();
+  const navigate = useNavigate({ from: "/reportes" });
+  useEffect(() => {
+    if (!imprimir || list.length === 0) return;
+    const t = setTimeout(() => {
+      // El navegador propone el título de la página como nombre del PDF.
+      const anterior = document.title;
+      document.title = `Reporte Inventario TI ${hoy()}`;
+      window.print();
+      document.title = anterior;
+      navigate({ search: {}, replace: true });
+    }, 400);
+    return () => clearTimeout(t);
+  }, [imprimir, list.length, navigate]);
   const empresas = distinct(list, "empresa");
 
   return (
     <>
-      <PageTitle
-        title="Reportes"
-        subtitle="Indicadores para gestión de TI"
-        action={
-          <div className="flex flex-wrap gap-2 print:hidden">
-            <Button onClick={exportarPdf}>
-              <FileDown className="h-4 w-4" />
-              Exportar a PDF
-            </Button>
-            <Button variant="outline" onClick={exportar}>
-              <Download className="h-4 w-4" />
-              Exportar a Excel (CSV)
-            </Button>
-          </div>
-        }
-      />
+      <PageTitle title="Reportes" subtitle="Indicadores para gestión de TI" />
       {/* Solo en el PDF: quién y cuándo */}
       <p className="mb-4 hidden text-xs text-muted-foreground print:block">
         Inventario TI · Gerencia de Informática · {list.length} activos · generado el {fechaLarga()}{" "}
@@ -143,7 +141,7 @@ function Reportes() {
   );
 }
 
-const hoy = () => new Date().toISOString().slice(0, 10);
+const hoy = hoyArchivo;
 const fechaLarga = () =>
   new Date().toLocaleString("es-CL", {
     day: "2-digit",
@@ -161,16 +159,6 @@ export function slugEmpresa(nombre: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
-}
-
-function exportarCsv(list: Activo[], filename: string) {
-  const blob = new Blob(["\uFEFF" + toCsv(list)], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
 }
 
 function Breakdown({
