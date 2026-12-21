@@ -29,8 +29,10 @@ import { Route as AuthenticatedMovimientosRouteImport } from './routes/_authenti
 import { Route as AuthenticatedNuevoRouteImport } from './routes/_authenticated/nuevo'
 import { Route as AuthenticatedRenovacionRouteImport } from './routes/_authenticated/renovacion'
 import { Route as AuthenticatedReportesRouteImport } from './routes/_authenticated/reportes'
+import { Route as AuthenticatedResumenSemanalRouteImport } from './routes/_authenticated/resumen-semanal'
 import { Route as AuthenticatedUsuariosRouteImport } from './routes/_authenticated/usuarios'
 import { Route as AuthenticatedEquipoIdRouteImport } from './routes/_authenticated/equipo.$id'
+import { Route as ApiPublicResumenSemanalRouteImport } from './routes/api/public/resumen-semanal'
 
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
@@ -134,6 +136,12 @@ const AuthenticatedReportesRoute = AuthenticatedReportesRouteImport.update({
   path: '/reportes',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedResumenSemanalRoute =
+  AuthenticatedResumenSemanalRouteImport.update({
+    id: '/resumen-semanal',
+    path: '/resumen-semanal',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedUsuariosRoute = AuthenticatedUsuariosRouteImport.update({
   id: '/usuarios',
   path: '/usuarios',
@@ -143,6 +151,11 @@ const AuthenticatedEquipoIdRoute = AuthenticatedEquipoIdRouteImport.update({
   id: '/equipo/$id',
   path: '/equipo/$id',
   getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const ApiPublicResumenSemanalRoute = ApiPublicResumenSemanalRouteImport.update({
+  id: '/api/public/resumen-semanal',
+  path: '/api/public/resumen-semanal',
+  getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -165,8 +178,10 @@ export interface FileRoutesByFullPath {
   '/nuevo': typeof AuthenticatedNuevoRoute
   '/renovacion': typeof AuthenticatedRenovacionRoute
   '/reportes': typeof AuthenticatedReportesRoute
+  '/resumen-semanal': typeof AuthenticatedResumenSemanalRoute
   '/usuarios': typeof AuthenticatedUsuariosRoute
   '/equipo/$id': typeof AuthenticatedEquipoIdRoute
+  '/api/public/resumen-semanal': typeof ApiPublicResumenSemanalRoute
 }
 export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
@@ -187,9 +202,11 @@ export interface FileRoutesByTo {
   '/nuevo': typeof AuthenticatedNuevoRoute
   '/renovacion': typeof AuthenticatedRenovacionRoute
   '/reportes': typeof AuthenticatedReportesRoute
+  '/resumen-semanal': typeof AuthenticatedResumenSemanalRoute
   '/usuarios': typeof AuthenticatedUsuariosRoute
   '/': typeof AuthenticatedIndexRoute
   '/equipo/$id': typeof AuthenticatedEquipoIdRoute
+  '/api/public/resumen-semanal': typeof ApiPublicResumenSemanalRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -212,9 +229,11 @@ export interface FileRoutesById {
   '/_authenticated/nuevo': typeof AuthenticatedNuevoRoute
   '/_authenticated/renovacion': typeof AuthenticatedRenovacionRoute
   '/_authenticated/reportes': typeof AuthenticatedReportesRoute
+  '/_authenticated/resumen-semanal': typeof AuthenticatedResumenSemanalRoute
   '/_authenticated/usuarios': typeof AuthenticatedUsuariosRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/equipo/$id': typeof AuthenticatedEquipoIdRoute
+  '/api/public/resumen-semanal': typeof ApiPublicResumenSemanalRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -238,8 +257,10 @@ export interface FileRouteTypes {
     | '/nuevo'
     | '/renovacion'
     | '/reportes'
+    | '/resumen-semanal'
     | '/usuarios'
     | '/equipo/$id'
+    | '/api/public/resumen-semanal'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/auth'
@@ -260,9 +281,11 @@ export interface FileRouteTypes {
     | '/nuevo'
     | '/renovacion'
     | '/reportes'
+    | '/resumen-semanal'
     | '/usuarios'
     | '/'
     | '/equipo/$id'
+    | '/api/public/resumen-semanal'
   id:
     | '__root__'
     | '/_authenticated'
@@ -284,15 +307,18 @@ export interface FileRouteTypes {
     | '/_authenticated/nuevo'
     | '/_authenticated/renovacion'
     | '/_authenticated/reportes'
+    | '/_authenticated/resumen-semanal'
     | '/_authenticated/usuarios'
     | '/_authenticated/'
     | '/_authenticated/equipo/$id'
+    | '/api/public/resumen-semanal'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ApiPublicResumenSemanalRoute: typeof ApiPublicResumenSemanalRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -437,6 +463,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedReportesRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/resumen-semanal': {
+      id: '/_authenticated/resumen-semanal'
+      path: '/resumen-semanal'
+      fullPath: '/resumen-semanal'
+      preLoaderRoute: typeof AuthenticatedResumenSemanalRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/usuarios': {
       id: '/_authenticated/usuarios'
       path: '/usuarios'
@@ -450,6 +483,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/equipo/$id'
       preLoaderRoute: typeof AuthenticatedEquipoIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/public/resumen-semanal': {
+      id: '/api/public/resumen-semanal'
+      path: '/api/public/resumen-semanal'
+      fullPath: '/api/public/resumen-semanal'
+      preLoaderRoute: typeof ApiPublicResumenSemanalRouteImport
+      parentRoute: typeof rootRouteImport
     }
   }
 }
@@ -471,6 +511,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedNuevoRoute: typeof AuthenticatedNuevoRoute
   AuthenticatedRenovacionRoute: typeof AuthenticatedRenovacionRoute
   AuthenticatedReportesRoute: typeof AuthenticatedReportesRoute
+  AuthenticatedResumenSemanalRoute: typeof AuthenticatedResumenSemanalRoute
   AuthenticatedUsuariosRoute: typeof AuthenticatedUsuariosRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedEquipoIdRoute: typeof AuthenticatedEquipoIdRoute
@@ -494,6 +535,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedNuevoRoute: AuthenticatedNuevoRoute,
   AuthenticatedRenovacionRoute: AuthenticatedRenovacionRoute,
   AuthenticatedReportesRoute: AuthenticatedReportesRoute,
+  AuthenticatedResumenSemanalRoute: AuthenticatedResumenSemanalRoute,
   AuthenticatedUsuariosRoute: AuthenticatedUsuariosRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedEquipoIdRoute: AuthenticatedEquipoIdRoute,
@@ -506,6 +548,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ApiPublicResumenSemanalRoute: ApiPublicResumenSemanalRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -23,6 +23,7 @@ import {
   Hourglass,
   ArrowLeftRight,
   Activity,
+  Mail,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -272,6 +273,20 @@ export function AppHeader() {
                     <span className="block font-medium">Disponibilidad de impresoras</span>
                     <span className="block text-xs text-muted-foreground">
                       Horas caídas, atascos y alertas del mes
+                    </span>
+                  </span>
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link
+                  to="/resumen-semanal"
+                  className="flex cursor-pointer items-start gap-2.5 py-2"
+                >
+                  <Mail className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-medium">Resumen semanal</span>
+                    <span className="block text-xs text-muted-foreground">
+                      Correo de cada lunes: vista previa y envío
                     </span>
                   </span>
                 </Link>
