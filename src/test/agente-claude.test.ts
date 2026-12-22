@@ -8,21 +8,23 @@ import {
 import { ejecutarAgente } from "@/lib/agente-inventario.server";
 import type { Db } from "@/lib/agente-herramientas.server";
 
-// Base de datos simulada: responde a buscar_activos con dos notebooks y anota los filtros.
+// Base de datos simulada: dos notebooks dañados y un monitor.
 function dbFalsa() {
-  const filtros: [string, string][] = [];
   const filas = [
     { id: "ACT-0006", tipo: "NOTEBOOK", marca: "DELL", modelo: "VOSTRO 3401", estado: "DAÑADO" },
     { id: "ACT-0010", tipo: "NOTEBOOK", marca: "DELL", modelo: "INSPIRON 14", estado: "DAÑADO" },
-  ];
+    { id: "ACT-0011", tipo: "MONITOR", marca: "LG", modelo: "24", estado: "DAÑADO" },
+  ].map((f) => ({
+    serie: "", n_inventario: "", usuario: "", area: "", ubicacion: "", fecha_entrega: "", garantia: "", so: "",
+    ram: "", disco: "", ip: "", mac: "", responsable: "", observaciones: "", empresa: "", ...f,
+  }));
   const q: Record<string, unknown> = {
     select: () => q,
     order: () => q,
-    limit: () => q,
-    ilike: (k: string, v: string) => (filtros.push([k, v]), q),
+    range: () => q,
     then: (r: (x: unknown) => void) => r({ data: filas, error: null }),
   };
-  return { db: { from: () => q } as unknown as Db, filtros };
+  return { db: { from: () => q } as unknown as Db };
 }
 
 const ok = (body: unknown) =>
@@ -53,20 +55,24 @@ describe("conversación", () => {
     expect(TOOLS_CLAUDE.map((t) => t.name)).toEqual([
       "buscar_activos",
       "contar_activos",
+      "ver_garantias",
+      "plan_renovacion",
+      "revisar_datos",
+      "ver_movimientos",
       "ver_historial",
     ]);
-    expect(TOOLS_CLAUDE[1]!.input_schema).toEqual({
-      type: "object",
-      properties: { agrupar_por: { type: "string", enum: ["tipo", "estado", "area"] } },
-      required: ["agrupar_por"],
-    });
+    const contar = TOOLS_CLAUDE[1]!.input_schema;
+    expect(contar.required).toEqual(["agrupar_por"]);
+    expect(contar.properties["agrupar_por"]).toMatchObject({ type: "string" });
+    expect(contar.properties["usuario"]).toEqual({ type: "string" });
+    expect(contar.properties["ram_min"]).toEqual({ type: "number" });
     expect(TOOLS_CLAUDE[0]!.input_schema.required).toEqual([]);
   });
 });
 
 describe("ciclo con herramientas", () => {
   it("usa la herramienta, devuelve el resultado y entrega la respuesta final", async () => {
-    const { db, filtros } = dbFalsa();
+    const { db } = dbFalsa();
     const pedidos: { headers: Headers; body: Record<string, unknown> }[] = [];
     const respuestas = [
       ok({
@@ -111,10 +117,6 @@ describe("ciclo con herramientas", () => {
     expect(pedidos[0]!.body["model"]).toBe(MODELO_POR_DEFECTO);
     expect(pedidos[0]!.body["temperature"]).toBeUndefined();
     expect(String(pedidos[0]!.body["system"])).toContain("Hoy es ");
-    expect(filtros).toEqual([
-      ["tipo", "%NOTEBOOK%"],
-      ["estado", "%DAÑADO%"],
-    ]);
 
     // Segundo pedido: turno del asistente tal cual + tool_result con el mismo id, primero en el turno del usuario.
     const msgs = pedidos[1]!.body["messages"] as { role: string; content: unknown }[];

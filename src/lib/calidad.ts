@@ -11,7 +11,7 @@ import { soEstandar } from "@/lib/renovacion";
 const RELLENO =
   /^(SIN INFORMACION|SIN INFO|SIN OBSERVACION(ES)?|SIN DATO(S)?|N\/?A|S\/I|NO INFORMADO|-+|\.+)$/;
 
-const clave = (v: string) => quitarAcentos(v).toUpperCase().replace(/\s+/g, " ").trim();
+export const clave = (v: string) => quitarAcentos(v).toUpperCase().replace(/\s+/g, " ").trim();
 
 /** true si el campo está vacío o solo trae texto de relleno. */
 export function sinDato(v: string | null | undefined): boolean {

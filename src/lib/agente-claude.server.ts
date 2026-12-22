@@ -32,7 +32,7 @@ type RespuestaApi = {
 export const TOOLS_CLAUDE = HERRAMIENTAS.map((h) => {
   const properties: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(h.campos))
-    properties[k] = Array.isArray(v) ? { type: "string", enum: v } : { type: "string" };
+    properties[k] = typeof v !== "string" ? { type: "string", enum: v } : { type: v };
   return {
     name: h.name,
     description: h.description,
@@ -91,7 +91,7 @@ export async function ejecutarConClaude(
         },
         body: JSON.stringify({
           model: modelo,
-          max_tokens: 1024,
+          max_tokens: 2048,
           system: instruccionesDeHoy(),
           tools: TOOLS_CLAUDE,
           messages: conversacion,

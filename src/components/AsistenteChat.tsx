@@ -9,6 +9,16 @@ import { agenteInventario } from "@/lib/agente-inventario.functions";
 
 type Msg = { rol: "user" | "assistant"; texto: string };
 
+/** Preguntas de un clic que se muestran al abrir el chat. */
+const RAPIDAS = [
+  "¿Cuántos notebooks hay por estado?",
+  "¿Qué garantías vencen en los próximos 60 días?",
+  "¿Qué equipos conviene renovar primero?",
+  "¿Qué notebooks hay en bodega con 16 GB o más?",
+  "¿Hay series repetidas o datos faltantes?",
+  "¿Qué cambió esta semana y quién lo hizo?",
+];
+
 /** Convierte cada código ACT-XXXX en un link a la ficha del activo. */
 function ConLinks({ texto }: { texto: string }) {
   const partes = texto.split(/(ACT-\d{3,5})/g);
@@ -39,10 +49,13 @@ export function AsistenteChat() {
     onError: () => setMsgs((p) => [...p, { rol: "assistant", texto: "El asistente no pudo responder. Intenta de nuevo." }]),
   });
 
-  useEffect(() => fin.current?.scrollIntoView({ block: "end" }), [msgs, m.isPending]);
+  // Con llaves: en Chrome nuevo scrollIntoView devuelve una promesa y React falla si el efecto la retorna.
+  useEffect(() => {
+    fin.current?.scrollIntoView({ block: "end" });
+  }, [msgs, m.isPending]);
 
-  const enviar = () => {
-    const t = texto.trim();
+  const enviar = (pregunta = texto) => {
+    const t = pregunta.trim();
     if (!t || m.isPending) return;
     const nuevos: Msg[] = [...msgs, { rol: "user", texto: t }];
     setMsgs(nuevos);
@@ -60,7 +73,16 @@ export function AsistenteChat() {
           </div>
           <div className="flex-1 space-y-3 overflow-y-auto p-4 text-sm">
             {msgs.length === 0 && (
-              <p className="text-muted-foreground">Pregúntame por el inventario: "¿cuántos notebooks hay por estado?", "equipos dañados en Santiago" o "historial de ACT-0005".</p>
+              <div className="space-y-3">
+                <p className="text-muted-foreground">Pregúntame por el inventario, por ejemplo "¿qué equipo tiene Juan Soto?" o "historial de ACT-0005". También puedes partir con una de estas:</p>
+                <div className="flex flex-col items-start gap-2">
+                  {RAPIDAS.map((p) => (
+                    <button key={p} type="button" onClick={() => enviar(p)} className="rounded-xl border border-primary/40 px-3 py-2 text-left text-primary hover:bg-primary/5">
+                      {p}
+                    </button>
+                  ))}
+                </div>
+              </div>
             )}
             {msgs.map((x, i) => (
               <div key={i} className={x.rol === "user" ? "ml-8 rounded-xl bg-primary px-3 py-2 text-primary-foreground" : "mr-8 whitespace-pre-wrap rounded-xl bg-muted px-3 py-2"}>

@@ -25,7 +25,12 @@ export async function ejecutarAgente(db: Db, mensajes: Mensaje[]): Promise<Respu
 const TOOLS_LOVABLE = HERRAMIENTAS.map((h) => {
   const properties: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(h.campos))
-    properties[k] = Array.isArray(v) ? { type: "string", enum: v } : { type: ["string", "null"] };
+    properties[k] =
+      typeof v !== "string"
+        ? h.requeridos.includes(k)
+          ? { type: "string", enum: v }
+          : { type: ["string", "null"], enum: [...v, null] }
+        : { type: [v, "null"] };
   return {
     type: "function" as const,
     name: h.name,
