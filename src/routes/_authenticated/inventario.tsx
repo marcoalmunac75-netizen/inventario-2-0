@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { COLUMNAS, ESTADOS, distinct, formatFecha, useRemoveActivo, useUpdateEstado, useInventory, type Activo } from "@/lib/inventory";
 import { useIsAdmin } from "@/lib/auth";
+import { ActualizarRamDialog } from "@/components/ActualizarRamDialog";
 import { AgregarFaltantesDialog } from "@/components/AgregarFaltantesDialog";
 import { usePuedeCargarArchivos } from "@/lib/permisos";
 import { ReemplazarBaseDialog } from "@/components/ReemplazarBaseDialog";
@@ -73,7 +74,7 @@ function Inventario() {
       <PageTitle
         title="Inventario"
         subtitle={`${filtered.length} de ${list.length} activos`}
-        action={isAdmin ? <div className="flex flex-wrap gap-2">{puedeCargar && <><AgregarFaltantesDialog /><ReemplazarBaseDialog /></>}<Button asChild><Link to="/nuevo">Nuevo activo</Link></Button></div> : undefined}
+        action={isAdmin ? <div className="flex flex-wrap gap-2">{puedeCargar && <><ActualizarRamDialog /><AgregarFaltantesDialog /><ReemplazarBaseDialog /></>}<Button asChild><Link to="/nuevo">Nuevo activo</Link></Button></div> : undefined}
       />
       <div className="panel mb-4 grid gap-3 md:grid-cols-2 lg:grid-cols-5">
         <div className="relative lg:col-span-1">
@@ -131,7 +132,7 @@ function Inventario() {
                 <td className="whitespace-nowrap px-3 py-2.5 text-right" onClick={(e) => e.stopPropagation()}>
                   {isAdmin && (
                     <>
-                      <Button variant="ghost" size="icon" aria-label={`Actualizar usuario de ${a.id}`} title="Actualizar usuario" onClick={() => setEditar(a)}>
+                      <Button variant="ghost" size="icon" aria-label={`Actualizar usuario, RAM y disco de ${a.id}`} title="Actualizar usuario, RAM y disco" onClick={() => setEditar(a)}>
                         <UserPen className="h-4 w-4 text-primary" />
                       </Button>
                       <Button variant="ghost" size="icon" asChild>

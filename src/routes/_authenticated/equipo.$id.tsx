@@ -116,7 +116,7 @@ function Ficha() {
         </Button>
         {isAdmin && (
           <Button variant="outline" onClick={() => setEditar(true)}>
-            <UserPen className="h-4 w-4" /> Cambiar usuario
+            <UserPen className="h-4 w-4" /> Actualizar equipo
           </Button>
         )}
         <Button asChild variant="outline">

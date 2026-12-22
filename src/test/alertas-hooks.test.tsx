@@ -119,6 +119,26 @@ describe("cada modificación avisa por correo", () => {
     ]);
   });
 
+  it("cambio de RAM y disco", async () => {
+    const { result } = renderHook(() => useUpdateUsuario(), { wrapper: setup() });
+    await act(() =>
+      result.current.mutateAsync({
+        id: "ACT-0006",
+        usuario: "YENNY SAAVEDRA",
+        area: "CONTABILIDAD",
+        responsable: "MARCO",
+        ram: "16",
+        disco: "500",
+      }),
+    );
+    await waitFor(() => expect(avisar).toHaveBeenCalledTimes(1));
+    expect(avisar).toHaveBeenCalledWith("Cambio de RAM o disco en ACT-0006", [
+      "ACT-0006 · NOTEBOOK DELL VOSTRO 3401",
+      "RAM (GB): — → 16",
+      "Disco (GB): — → 500",
+    ]);
+  });
+
   it("eliminación, con los datos del equipo", async () => {
     const { result } = renderHook(() => useRemoveActivo(), { wrapper: setup() });
     await act(() => result.current.mutateAsync("ACT-0006"));

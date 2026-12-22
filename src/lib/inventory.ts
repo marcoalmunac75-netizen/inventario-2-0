@@ -187,6 +187,7 @@ export function useUpdateEstado() {
   });
 }
 
+/** Edita quién tiene el equipo y, si se envían, su RAM y su disco (en GB). */
 export function useUpdateUsuario() {
   const qc = useQueryClient();
   return useMutation({
@@ -198,6 +199,8 @@ export function useUpdateUsuario() {
       usuario: string;
       area: string;
       responsable: string;
+      ram?: string;
+      disco?: string;
     }) => {
       const { error } = await supabase.from("activos").update(campos).eq("id", id);
       if (error) throw error;
@@ -209,12 +212,15 @@ export function useUpdateUsuario() {
         ["Usuario", "usuario"],
         ["Área", "area"],
         ["Responsable", "responsable"],
+        ["RAM (GB)", "ram"],
+        ["Disco (GB)", "disco"],
       ] as const;
-      avisar(`Cambio de usuario en ${id}`, [
+      const cambios = campos.filter(([, k]) => nuevo[k] !== undefined && a?.[k] !== nuevo[k]);
+      const soloHardware =
+        cambios.length > 0 && cambios.every(([, k]) => k === "ram" || k === "disco");
+      avisar(`Cambio de ${soloHardware ? "RAM o disco" : "usuario"} en ${id}`, [
         ...(a ? [describir(a)] : []),
-        ...campos
-          .filter(([, k]) => a?.[k] !== nuevo[k])
-          .map(([t, k]) => `${t}: ${a?.[k] || "—"} → ${nuevo[k] || "—"}`),
+        ...cambios.map(([t, k]) => `${t}: ${a?.[k] || "—"} → ${nuevo[k] || "—"}`),
       ]);
     },
     onSettled: () => qc.invalidateQueries({ queryKey: ACTIVOS_KEY }),
@@ -305,7 +311,10 @@ export function useCorregirActivos() {
     mutationFn: async ({
       grupos,
       onProgreso,
+      titulo = "Calidad de datos",
     }: {
+      /** Encabezado del correo de aviso. */
+      titulo?: string;
       grupos: { id: string; cambios: Record<string, string> }[];
       onProgreso?: (hechos: number) => void;
     }) => {
@@ -326,7 +335,7 @@ export function useCorregirActivos() {
       const ok = grupos.filter((g) => !fallidos.includes(g.id));
       if (ok.length)
         avisar(
-          `Calidad de datos: ${ok.length} equipos corregidos`,
+          `${titulo}: ${ok.length} equipos corregidos`,
           ok.map(
             (g) =>
               `${g.id}: ${Object.entries(g.cambios)
