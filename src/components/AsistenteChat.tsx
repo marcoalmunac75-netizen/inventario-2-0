@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation } from "@tanstack/react-query";
 import { Fragment, useEffect, useRef, useState } from "react";
-import { Bot, Loader2, Send, X } from "lucide-react";
+import { Bot, ListChecks, Loader2, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { agenteInventario } from "@/lib/agente-inventario.functions";
@@ -18,6 +18,18 @@ const RAPIDAS = [
   "¿Hay series repetidas o datos faltantes?",
   "¿Qué cambió esta semana y quién lo hizo?",
 ];
+
+function PreguntasRapidas({ onElegir }: { onElegir: (p: string) => void }) {
+  return (
+    <div className="flex flex-col items-start gap-2">
+      {RAPIDAS.map((p) => (
+        <button key={p} type="button" onClick={() => onElegir(p)} className="rounded-xl border border-primary/40 px-3 py-2 text-left text-primary hover:bg-primary/5">
+          {p}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 /** Convierte cada código ACT-XXXX en un link a la ficha del activo. */
 function ConLinks({ texto }: { texto: string }) {
@@ -41,6 +53,7 @@ export function AsistenteChat() {
   const [abierto, setAbierto] = useState(false);
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [texto, setTexto] = useState("");
+  const [verRapidas, setVerRapidas] = useState(false);
   const fin = useRef<HTMLDivElement>(null);
   const preguntar = useServerFn(agenteInventario);
   const m = useMutation({
@@ -52,7 +65,7 @@ export function AsistenteChat() {
   // Con llaves: en Chrome nuevo scrollIntoView devuelve una promesa y React falla si el efecto la retorna.
   useEffect(() => {
     fin.current?.scrollIntoView({ block: "end" });
-  }, [msgs, m.isPending]);
+  }, [msgs, m.isPending, verRapidas]);
 
   const enviar = (pregunta = texto) => {
     const t = pregunta.trim();
@@ -60,6 +73,7 @@ export function AsistenteChat() {
     const nuevos: Msg[] = [...msgs, { rol: "user", texto: t }];
     setMsgs(nuevos);
     setTexto("");
+    setVerRapidas(false);
     m.mutate(nuevos.slice(-20));
   };
 
@@ -75,13 +89,7 @@ export function AsistenteChat() {
             {msgs.length === 0 && (
               <div className="space-y-3">
                 <p className="text-muted-foreground">Pregúntame por el inventario, por ejemplo "¿qué equipo tiene Juan Soto?" o "historial de ACT-0005". También puedes partir con una de estas:</p>
-                <div className="flex flex-col items-start gap-2">
-                  {RAPIDAS.map((p) => (
-                    <button key={p} type="button" onClick={() => enviar(p)} className="rounded-xl border border-primary/40 px-3 py-2 text-left text-primary hover:bg-primary/5">
-                      {p}
-                    </button>
-                  ))}
-                </div>
+                <PreguntasRapidas onElegir={enviar} />
               </div>
             )}
             {msgs.map((x, i) => (
@@ -90,9 +98,17 @@ export function AsistenteChat() {
               </div>
             ))}
             {m.isPending && <div className="mr-8 flex items-center gap-2 text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Consultando…</div>}
+            {verRapidas && msgs.length > 0 && <PreguntasRapidas onElegir={enviar} />}
             <div ref={fin} />
           </div>
-          <form className="flex gap-2 border-t p-3" onSubmit={(e) => { e.preventDefault(); enviar(); }}>
+          {msgs.length > 0 && (
+            <div className="border-t px-3 pt-2">
+              <button type="button" aria-expanded={verRapidas} disabled={m.isPending} onClick={() => setVerRapidas((v) => !v)} className="flex items-center gap-1.5 rounded-md px-1 py-1 text-sm font-medium text-primary hover:underline disabled:opacity-50">
+                <ListChecks className="h-4 w-4" /> {verRapidas ? "Ocultar preguntas" : "Preguntas rápidas"}
+              </button>
+            </div>
+          )}
+          <form className={`flex gap-2 p-3 ${msgs.length ? "pt-1.5" : "border-t"}`} onSubmit={(e) => { e.preventDefault(); enviar(); }}>
             <Input value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Escribe tu pregunta…" aria-label="Pregunta al asistente" />
             <Button type="submit" size="icon" aria-label="Enviar" disabled={m.isPending || !texto.trim()}><Send className="h-4 w-4" /></Button>
           </form>
