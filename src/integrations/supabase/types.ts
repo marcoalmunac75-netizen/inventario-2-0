@@ -238,6 +238,42 @@ export type Database = {
         }
         Relationships: []
       }
+      leasing_archivos: {
+        Row: {
+          contrato_id: number
+          creado_at: string
+          id: number
+          nombre: string
+          ruta: string
+          tamano: number
+        }
+        ComputedFields: never
+        Insert: {
+          contrato_id: number
+          creado_at?: string
+          id?: never
+          nombre: string
+          ruta: string
+          tamano?: number
+        }
+        Update: {
+          contrato_id?: number
+          creado_at?: string
+          id?: never
+          nombre?: string
+          ruta?: string
+          tamano?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leasing_archivos_contrato_id_fkey"
+            columns: ["contrato_id"]
+            isOneToOne: false
+            referencedRelation: "leasing_contratos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       leasing_contratos: {
         Row: {
           cuota: number
@@ -251,6 +287,7 @@ export type Database = {
           opcion: string
           proveedor: string
           termino: string
+          valor_uf: number | null
         }
         ComputedFields: never
         Insert: {
@@ -265,6 +302,7 @@ export type Database = {
           opcion?: string
           proveedor: string
           termino: string
+          valor_uf?: number | null
         }
         Update: {
           cuota?: number
@@ -278,6 +316,7 @@ export type Database = {
           opcion?: string
           proveedor?: string
           termino?: string
+          valor_uf?: number | null
         }
         Relationships: []
       }
