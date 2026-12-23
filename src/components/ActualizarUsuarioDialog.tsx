@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useUpdateUsuario, type Activo } from "@/lib/inventory";
-import { sinDato } from "@/lib/calidad";
+import { ipEstandar, sinDato } from "@/lib/calidad";
 import { TIPOS_COMPUTADOR } from "@/lib/renovacion";
 
 /** Lo que se muestra al abrir: los "SIN INFORMACIÓN" aparecen como campo vacío. */
@@ -21,6 +21,7 @@ export function ActualizarUsuarioDialog({ activo, usuarios, onClose }: { activo:
   const [responsable, setResponsable] = useState("");
   const [ram, setRam] = useState("");
   const [disco, setDisco] = useState("");
+  const [ip, setIp] = useState("");
   const upd = useUpdateUsuario();
   const navigate = useNavigate();
 
@@ -31,22 +32,33 @@ export function ActualizarUsuarioDialog({ activo, usuarios, onClose }: { activo:
       setResponsable(activo.responsable);
       setRam(inicial(activo.ram));
       setDisco(inicial(activo.disco));
+      setIp(inicial(activo.ip));
     }
   }, [activo]);
 
   // La RAM y el disco solo corresponden a computadores, no a monitores ni impresoras.
   const esComputador = !!activo && TIPOS_COMPUTADOR.includes(activo.tipo.trim().toUpperCase());
 
+  const conIp = !!activo && activo.tipo.trim().toUpperCase() !== "MONITOR";
+
   const guardar = (e: React.FormEvent) => {
     e.preventDefault();
     if (!activo) return;
     // Solo se envían si se modificaron, para no tocar el dato original al cambiar de usuario.
-    const hardware: { ram?: string; disco?: string } = {};
+    const hardware: { ram?: string; disco?: string; ip?: string } = {};
     if (esComputador && ram !== inicial(activo.ram)) hardware.ram = limpiar(ram);
     if (esComputador && disco !== inicial(activo.disco)) hardware.disco = limpiar(disco);
     if (!esGb(hardware.ram ?? "") || !esGb(hardware.disco ?? "")) {
       toast.error("RAM y disco van en GB y solo con números. Por ejemplo, 1 TB es 1000.");
       return;
+    }
+    if (conIp && ip !== inicial(activo.ip)) {
+      const corregida = ip.trim() ? ipEstandar(ip) : "";
+      if (corregida === null) {
+        toast.error("La IP no es válida. Son cuatro números de 0 a 255 separados por puntos, como 192.168.1.94.");
+        return;
+      }
+      hardware.ip = corregida;
     }
     const nuevoUsuario = usuario.trim().toUpperCase();
     upd.mutate(
@@ -100,6 +112,12 @@ export function ActualizarUsuarioDialog({ activo, usuarios, onClose }: { activo:
                   <Label htmlFor="u-disco">Disco (GB)</Label>
                   <Input id="u-disco" inputMode="numeric" placeholder="Ej. 500" value={disco} onChange={(e) => setDisco(e.target.value)} />
                 </div>
+              </div>
+            )}
+            {conIp && (
+              <div className="grid gap-1.5">
+                <Label htmlFor="u-ip">IP</Label>
+                <Input id="u-ip" placeholder="Ej. 192.168.1.94" value={ip} onChange={(e) => setIp(e.target.value)} />
               </div>
             )}
             <datalist id="u-usuarios">{usuarios.map((v) => <option key={v} value={v} />)}</datalist>

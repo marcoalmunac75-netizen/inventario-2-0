@@ -21,10 +21,10 @@ export function sinDato(v: string | null | undefined): boolean {
 
 export const SIN_INFORMACION = "SIN INFORMACIÓN";
 
-export type Regla = "espacios" | "relleno" | "catalogo" | "mayusculas" | "marca-en-modelo";
+export type Regla = "espacios" | "relleno" | "ip" | "catalogo" | "mayusculas" | "marca-en-modelo";
 
 /** Reglas que vienen marcadas para aplicar. "Marca en modelo" es opcional: "HP 240 G7" es el nombre oficial. */
-export const REGLAS_POR_DEFECTO: Regla[] = ["espacios", "relleno", "catalogo", "mayusculas"];
+export const REGLAS_POR_DEFECTO: Regla[] = ["espacios", "relleno", "ip", "catalogo", "mayusculas"];
 
 export const REGLAS: Record<Regla, { titulo: string; detalle: string }> = {
   espacios: {
@@ -34,6 +34,10 @@ export const REGLAS: Record<Regla, { titulo: string; detalle: string }> = {
   relleno: {
     titulo: '"Sin información" escrito de varias formas',
     detalle: `Deja una sola forma: "SIN INFORMACION", "Sin informacion" → "${SIN_INFORMACION}".`,
+  },
+  ip: {
+    titulo: "IP mal escrita",
+    detalle: 'Repone los puntos de la dirección ("192192192205" → "192.192.192.205").',
   },
   catalogo: {
     titulo: "Estado, tipo, ubicación, empresa o sistema operativo fuera de la lista",
@@ -120,6 +124,18 @@ export interface Correccion {
   regla: Regla;
 }
 
+/**
+ * IP con los puntos repuestos: "192192192205", "192,192,192,205" o "192-168.1.94".
+ * Devuelve null si no se puede saber con certeza o si el resultado no es una IP válida.
+ */
+export function ipEstandar(v: string): string | null {
+  const t = v.trim();
+  const partes = /^\d{12}$/.test(t) ? t.match(/\d{3}/g)! : t.split(/\s*[.,\-\s]\s*/);
+  if (partes.length !== 4 || !partes.every((p) => /^\d{1,3}$/.test(p) && Number(p) <= 255))
+    return null;
+  return partes.map(Number).join(".");
+}
+
 /** Aplica las reglas en orden a un valor y anota qué regla hizo cada cambio. */
 function corregirValor(a: Activo, campo: keyof Activo): { valor: string; reglas: Regla[] } {
   const reglas: Regla[] = [];
@@ -137,6 +153,7 @@ function corregirValor(a: Activo, campo: keyof Activo): { valor: string; reglas:
     const cat = CATALOGOS[campo];
     const std = campo === "so" ? soEstandar(v) : cat?.[normalizarTexto(v)];
     if (std) paso("catalogo", std);
+    if (campo === "ip") paso("ip", ipEstandar(v) ?? v);
     if (MAYUSCULAS.includes(campo)) paso("mayusculas", v.toUpperCase());
   }
   return { valor: v, reglas };

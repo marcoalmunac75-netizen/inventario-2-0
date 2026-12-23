@@ -45,9 +45,26 @@ describe("actualizar equipo", () => {
     expect(mutate).not.toHaveBeenCalled();
     expect(error).toHaveBeenCalled();
   });
+  it("guarda la IP y repone los puntos", () => {
+    abrir(activo({ ip: "192,168.0.333" }));
+    escribir("IP", "192168001094");
+    guardar();
+    expect(mutate.mock.calls[0]![0]).toEqual({ id: "ACT-0006", usuario: "YENNY", area: "CONTABILIDAD", responsable: "MARCO", ip: "192.168.1.94" });
+  });
+  it("rechaza una IP imposible, pero no bloquea otros cambios si ya venía mala", () => {
+    abrir(activo({ ip: "192,168.0.333" }));
+    escribir("Usuario", "pedro");
+    guardar();
+    expect(mutate).toHaveBeenCalledTimes(1);
+    escribir("IP", "192.168.0.334");
+    guardar();
+    expect(mutate).toHaveBeenCalledTimes(1);
+    expect(error).toHaveBeenCalled();
+  });
   it("un monitor no muestra RAM ni disco", () => {
     abrir(activo({ tipo: "MONITOR" }));
     expect(screen.queryByLabelText("RAM (GB)")).toBeNull();
     expect(screen.queryByLabelText("Disco (GB)")).toBeNull();
+    expect(screen.queryByLabelText("IP")).toBeNull();
   });
 });

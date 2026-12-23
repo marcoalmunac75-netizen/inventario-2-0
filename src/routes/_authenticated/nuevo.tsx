@@ -1,12 +1,16 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { toast } from "sonner";
+import { AlertTriangle } from "lucide-react";
+import { ActualizarUsuarioDialog } from "@/components/ActualizarUsuarioDialog";
 import { PageTitle } from "@/components/AppHeader";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { EMPRESAS, ESTADOS, TIPOS, UBICACIONES, useAddActivo, distinct, useInventory, type NuevoActivo } from "@/lib/inventory";
+import { EMPRESAS, ESTADOS, TIPOS, UBICACIONES, useAddActivo, distinct, useInventory, type Activo, type NuevoActivo } from "@/lib/inventory";
+import { mismaSerie } from "@/lib/importar";
 
 export const Route = createFileRoute("/_authenticated/nuevo")({
   head: () => ({
@@ -44,6 +48,11 @@ const empty: NuevoActivo = {
 function Nuevo() {
   const list = useInventory();
   const [form, setForm] = useState<NuevoActivo>(empty);
+  const [editar, setEditar] = useState<Activo | null>(null);
+  // Serie para la que se confirmó que es otro equipo: si la serie cambia, se vuelve a preguntar.
+  const [confirmada, setConfirmada] = useState("");
+  const repetidos = useMemo(() => mismaSerie(list, form.serie), [list, form.serie]);
+  const usuarios = useMemo(() => distinct(list, "usuario"), [list]);
   const navigate = useNavigate();
   const add = useAddActivo();
   const set = (k: keyof NuevoActivo, v: string) => setForm((f) => ({ ...f, [k]: v }));
@@ -53,6 +62,10 @@ function Nuevo() {
     e.preventDefault();
     if (!form.marca.trim() || !form.serie.trim()) {
       toast.error("Completa al menos marca y N° de serie");
+      return;
+    }
+    if (repetidos.length && confirmada !== form.serie) {
+      toast.error(`La serie ya está en ${repetidos.map((a) => a.id).join(", ")}. Revisa el aviso junto a la serie.`);
       return;
     }
     const clean = Object.fromEntries(Object.entries(form).map(([k, v]) => [k, v.trim()])) as NuevoActivo;
@@ -83,6 +96,28 @@ function Nuevo() {
           <Field label="Modelo"><Input id="modelo" value={form.modelo} onChange={upper("modelo")} placeholder="LATITUDE 3440" /></Field>
           <Field label="N° de serie *"><Input id="serie" value={form.serie} onChange={upper("serie")} /></Field>
           <Field label="Término de garantía"><Input id="garantia" type="date" value={form.garantia} onChange={(e) => set("garantia", e.target.value)} title="Déjalo vacío si el equipo no tiene garantía" /></Field>
+          {repetidos.length > 0 && (
+            <div role="alert" className="space-y-3 rounded-lg border border-amber-500/50 bg-amber-500/10 p-3 text-sm sm:col-span-2 lg:col-span-3">
+              <p className="flex items-start gap-2 font-medium">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                Esta serie ya está registrada. Si el equipo cambió de persona, actualiza el que existe para conservar su número y su historial.
+              </p>
+              <ul className="space-y-2">
+                {repetidos.slice(0, 5).map((a) => (
+                  <li key={a.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span className="font-mono">{a.id}</span>
+                    <span>{a.tipo} {a.marca} {a.modelo} · {a.usuario || "sin usuario"} · {a.estado}</span>
+                    <Button type="button" size="sm" variant="outline" onClick={() => setEditar(a)}>Actualizar {a.id}</Button>
+                  </li>
+                ))}
+              </ul>
+              {repetidos.length > 5 && <p>Y {repetidos.length - 5} más con la misma serie.</p>}
+              <label className="flex items-center gap-2">
+                <Checkbox checked={confirmada === form.serie} onCheckedChange={(v) => setConfirmada(v === true ? form.serie : "")} />
+                Es otro equipo, crearlo de todos modos
+              </label>
+            </div>
+          )}
         </Section>
         <Section title="Asignación">
           <Field label="Usuario"><Input id="usuario" list="usuarios" value={form.usuario} onChange={upper("usuario")} /></Field>
@@ -101,12 +136,13 @@ function Nuevo() {
           <Field label="Observaciones">{sel("observaciones", ["EQUIPO EN EL DOMINIO CABAL", "EQUIPO NO ESTA DOMINIO CABAL"])}</Field>
         </Section>
         <datalist id="areas">{distinct(list, "area").map((v) => <option key={v} value={v} />)}</datalist>
-        <datalist id="usuarios">{distinct(list, "usuario").map((v) => <option key={v} value={v} />)}</datalist>
+        <datalist id="usuarios">{usuarios.map((v) => <option key={v} value={v} />)}</datalist>
         <div className="flex gap-2">
           <Button type="submit">Guardar activo</Button>
           <Button type="button" variant="outline" onClick={() => setForm(empty)}>Limpiar</Button>
         </div>
       </form>
+      <ActualizarUsuarioDialog activo={editar} usuarios={usuarios} onClose={() => setEditar(null)} />
     </>
   );
 }

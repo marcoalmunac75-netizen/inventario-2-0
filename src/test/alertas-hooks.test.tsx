@@ -139,6 +139,24 @@ describe("cada modificación avisa por correo", () => {
     ]);
   });
 
+  it("cambio de IP", async () => {
+    const { result } = renderHook(() => useUpdateUsuario(), { wrapper: setup() });
+    await act(() =>
+      result.current.mutateAsync({
+        id: "ACT-0006",
+        usuario: "YENNY SAAVEDRA",
+        area: "CONTABILIDAD",
+        responsable: "MARCO",
+        ip: "192.168.1.94",
+      }),
+    );
+    await waitFor(() => expect(avisar).toHaveBeenCalledTimes(1));
+    expect(avisar).toHaveBeenCalledWith("Cambio de IP en ACT-0006", [
+      "ACT-0006 · NOTEBOOK DELL VOSTRO 3401",
+      "IP: — → 192.168.1.94",
+    ]);
+  });
+
   it("eliminación, con los datos del equipo", async () => {
     const { result } = renderHook(() => useRemoveActivo(), { wrapper: setup() });
     await act(() => result.current.mutateAsync("ACT-0006"));

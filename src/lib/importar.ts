@@ -127,6 +127,17 @@ export function claveSerie(s: string): string {
   return SERIE_VACIA.test(k) ? "" : k;
 }
 
+/** Activos que ya usan esa serie. Acepta también el nombre del equipo ("NB-9RTW474"). */
+export function mismaSerie(list: Activo[], serie: string): Activo[] {
+  const k = claveSerie(serie);
+  const sinPrefijo = claveSerie(serie.trim().replace(/^(NB|PC|NT)-\s*/i, ""));
+  if (!k) return [];
+  return list.filter((a) => {
+    const s = claveSerie(a.serie);
+    return s !== "" && (s === k || s === sinPrefijo);
+  });
+}
+
 export interface Indice {
   porId: Map<string, Activo>;
   porInventario: Map<string, Activo>;

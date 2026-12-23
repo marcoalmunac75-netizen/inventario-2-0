@@ -187,7 +187,7 @@ export function useUpdateEstado() {
   });
 }
 
-/** Edita quién tiene el equipo y, si se envían, su RAM y su disco (en GB). */
+/** Edita quién tiene el equipo y, si se envían, su RAM, su disco (en GB) y su IP. */
 export function useUpdateUsuario() {
   const qc = useQueryClient();
   return useMutation({
@@ -201,6 +201,7 @@ export function useUpdateUsuario() {
       responsable: string;
       ram?: string;
       disco?: string;
+      ip?: string;
     }) => {
       const { error } = await supabase.from("activos").update(campos).eq("id", id);
       if (error) throw error;
@@ -214,11 +215,19 @@ export function useUpdateUsuario() {
         ["Responsable", "responsable"],
         ["RAM (GB)", "ram"],
         ["Disco (GB)", "disco"],
+        ["IP", "ip"],
       ] as const;
       const cambios = campos.filter(([, k]) => nuevo[k] !== undefined && a?.[k] !== nuevo[k]);
-      const soloHardware =
-        cambios.length > 0 && cambios.every(([, k]) => k === "ram" || k === "disco");
-      avisar(`Cambio de ${soloHardware ? "RAM o disco" : "usuario"} en ${id}`, [
+      const cambia = (...ks: string[]) => cambios.some(([, k]) => ks.includes(k));
+      const que =
+        !cambios.length || cambia("usuario", "area", "responsable")
+          ? "usuario"
+          : !cambia("ip")
+            ? "RAM o disco"
+            : cambia("ram", "disco")
+              ? "RAM, disco o IP"
+              : "IP";
+      avisar(`Cambio de ${que} en ${id}`, [
         ...(a ? [describir(a)] : []),
         ...cambios.map(([t, k]) => `${t}: ${a?.[k] || "—"} → ${nuevo[k] || "—"}`),
       ]);

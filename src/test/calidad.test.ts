@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   agruparPorActivo,
+  ipEstandar,
   modeloIgualMarca,
   revisarCalidad,
   seriesRepetidas,
@@ -41,6 +42,32 @@ describe("sinDato", () => {
   );
   it.each(["WINDOWS 11", "NO TIENE GARANTIA", "SI", "0"])("con dato: %s", (v) => {
     expect(sinDato(v)).toBe(false);
+  });
+});
+
+describe("IP mal escrita", () => {
+  it.each([
+    ["192192192205", "192.192.192.205"],
+    ["192,192,192,205", "192.192.192.205"],
+    ["192-168.1.94", "192.168.1.94"],
+    ["10.0.0.1", "10.0.0.1"],
+    ["192,168.0.333", null],
+    ["1.92192E+11", null],
+    ["19216801", null],
+    ["10.0.0.1 / 10.0.0.2", null],
+  ])("%s", (v, esperado) => {
+    expect(ipEstandar(v)).toBe(esperado);
+  });
+  it("se propone como corrección del campo ip y viene marcada", () => {
+    expect(revisarCalidad([act({ ip: "192192192205" })])).toEqual([
+      {
+        id: "ACT-0001",
+        campo: "ip",
+        antes: "192192192205",
+        despues: "192.192.192.205",
+        regla: "ip",
+      },
+    ]);
   });
 });
 
