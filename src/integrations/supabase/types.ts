@@ -238,6 +238,94 @@ export type Database = {
         }
         Relationships: []
       }
+      leasing_contratos: {
+        Row: {
+          cuota: number
+          creado_at: string
+          empresa: string
+          id: number
+          inicio: string
+          moneda: string
+          numero: string
+          observaciones: string
+          opcion: string
+          proveedor: string
+          termino: string
+        }
+        ComputedFields: never
+        Insert: {
+          cuota?: number
+          creado_at?: string
+          empresa?: string
+          id?: never
+          inicio: string
+          moneda?: string
+          numero?: string
+          observaciones?: string
+          opcion?: string
+          proveedor: string
+          termino: string
+        }
+        Update: {
+          cuota?: number
+          creado_at?: string
+          empresa?: string
+          id?: never
+          inicio?: string
+          moneda?: string
+          numero?: string
+          observaciones?: string
+          opcion?: string
+          proveedor?: string
+          termino?: string
+        }
+        Relationships: []
+      }
+      leasing_equipos: {
+        Row: {
+          area: string
+          contrato_id: number
+          id: number
+          marca: string
+          modelo: string
+          serie: string
+          tipo: string
+          ubicacion: string
+          usuario: string
+        }
+        ComputedFields: never
+        Insert: {
+          area?: string
+          contrato_id: number
+          id?: never
+          marca?: string
+          modelo?: string
+          serie?: string
+          tipo?: string
+          ubicacion?: string
+          usuario?: string
+        }
+        Update: {
+          area?: string
+          contrato_id?: number
+          id?: never
+          marca?: string
+          modelo?: string
+          serie?: string
+          tipo?: string
+          ubicacion?: string
+          usuario?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leasing_equipos_contrato_id_fkey"
+            columns: ["contrato_id"]
+            isOneToOne: false
+            referencedRelation: "leasing_contratos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           created_at: string
@@ -288,6 +376,7 @@ export type Database = {
     }
     Functions: {
       crear_agente_impresoras: { Args: { nombre: string }; Returns: string }
+      guardar_leasing: { Args: { contrato: Json; equipos: Json }; Returns: number }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

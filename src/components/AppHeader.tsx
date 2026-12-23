@@ -24,6 +24,7 @@ import {
   ArrowLeftRight,
   Activity,
   Mail,
+  Handshake,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -37,10 +38,12 @@ import { signOut, useIsAdmin, useProfile } from "@/lib/auth";
 import { estadoGarantia, hoyISO } from "@/lib/garantia";
 import { exportarCsv, hoyArchivo } from "@/lib/exportar";
 import { useInventory } from "@/lib/inventory";
+import { DIAS_AVISO_LEASING, estadoLeasing, useLeasing } from "@/lib/leasing";
 
 const items = [
   { to: "/", label: "Dashboard", icon: LayoutGrid, admin: false },
   { to: "/inventario", label: "Inventario", icon: List, admin: false },
+  { to: "/leasing", label: "Leasing Activos", icon: Handshake, admin: false },
   { to: "/nuevo", label: "Nuevo activo", icon: Plus, admin: true },
 ] as const;
 
@@ -113,6 +116,12 @@ export function AppHeader() {
     return list.filter((a) => estadoGarantia(a.garantia, hoy) === "por-vencer").length;
   }, [list]);
 
+  const { data: contratos } = useLeasing();
+  const leasingPorVencer = useMemo(
+    () => (contratos ?? []).filter((c) => estadoLeasing(c) === "por-vencer").length,
+    [contratos],
+  );
+
   return (
     <header className="rounded-b-2xl bg-shell px-4 pb-4 pt-5 text-shell-foreground sm:rounded-2xl sm:mx-4 sm:mt-4">
       <div className="mx-auto max-w-6xl">
@@ -144,7 +153,7 @@ export function AppHeader() {
           </div>
         </div>
         <nav
-          className={`mt-4 grid grid-cols-2 gap-2 ${visible.length === 3 ? "md:grid-cols-6" : "md:grid-cols-5"}`}
+          className={`mt-4 grid grid-cols-2 gap-2 ${visible.length === 4 ? "md:grid-cols-4 lg:grid-cols-[repeat(7,auto)]" : "md:grid-cols-3 lg:grid-cols-[repeat(6,auto)]"}`}
         >
           {visible.map((it) => (
             <Link
@@ -154,8 +163,16 @@ export function AppHeader() {
               activeProps={{ className: "nav-pill-active" }}
               activeOptions={{ exact: it.to === "/" }}
             >
-              <it.icon className="h-4 w-4" />
-              {it.label}
+              <it.icon className="h-4 w-4 shrink-0" />
+              <span className="whitespace-nowrap">{it.label}</span>
+              {it.to === "/leasing" && leasingPorVencer > 0 && (
+                <span
+                  className="rounded-full bg-warning px-1.5 text-[10px] font-semibold leading-4 text-warning-foreground"
+                  title={`${leasingPorVencer} contratos vencen en los próximos ${DIAS_AVISO_LEASING} días`}
+                >
+                  {leasingPorVencer}
+                </span>
+              )}
             </Link>
           ))}
 

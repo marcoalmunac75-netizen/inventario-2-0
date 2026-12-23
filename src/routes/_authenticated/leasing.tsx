@@ -1,0 +1,274 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { Fragment, useMemo, useState } from "react";
+import { toast } from "sonner";
+import { ChevronDown, ChevronRight, Download, Pencil, Plus, Trash2 } from "lucide-react";
+import { PageTitle, StatCard } from "@/components/AppHeader";
+import { contratoVacio, LeasingDialog } from "@/components/LeasingDialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useIsAdmin } from "@/lib/auth";
+import { diasHasta, hoyISO } from "@/lib/garantia";
+import { formatFecha } from "@/lib/inventory";
+import {
+  buscarContratos,
+  costoMensual,
+  DIAS_AVISO_LEASING,
+  enCurso,
+  estadoLeasing,
+  exportarLeasing,
+  faltanTablas,
+  formatMonto,
+  TEXTO_ESTADO,
+  useEliminarLeasing,
+  useLeasing,
+  type Contrato,
+  type EstadoLeasing,
+} from "@/lib/leasing";
+
+export const Route = createFileRoute("/_authenticated/leasing")({
+  head: () => ({
+    meta: [
+      { title: "Leasing Activos · Inventario TI" },
+      { name: "description", content: "Contratos de leasing, equipos asociados, vencimientos y costo mensual." },
+    ],
+  }),
+  component: Leasing,
+});
+
+type Filtro = "todos" | EstadoLeasing;
+
+const TONO: Record<EstadoLeasing, string> = {
+  "por-iniciar": "text-muted-foreground",
+  vigente: "text-success",
+  "por-vencer": "text-warning",
+  vencido: "text-destructive",
+};
+
+function Leasing() {
+  const { user } = Route.useRouteContext();
+  const isAdmin = useIsAdmin(user.id);
+  const { data, error, isPending } = useLeasing();
+  const eliminar = useEliminarLeasing();
+  const [filtro, setFiltro] = useState<Filtro>("todos");
+  const [q, setQ] = useState("");
+  const [abiertos, setAbiertos] = useState<Set<number>>(new Set());
+  const [editar, setEditar] = useState<Contrato | null>(null);
+  const [borrar, setBorrar] = useState<Contrato | null>(null);
+  const hoy = hoyISO();
+
+  const list = useMemo(() => data ?? [], [data]);
+  const cuenta = (e: EstadoLeasing) => list.filter((c) => estadoLeasing(c, hoy) === e).length;
+  const curso = list.filter((c) => enCurso(c, hoy));
+  const costos = costoMensual(list, hoy);
+  const porVencer = cuenta("por-vencer");
+  const filas = useMemo(
+    () => buscarContratos(list, q).filter((c) => filtro === "todos" || estadoLeasing(c, hoy) === filtro),
+    [list, q, filtro, hoy],
+  );
+  const proveedores = useMemo(() => [...new Set(list.map((c) => c.proveedor))].sort(), [list]);
+
+  const alternar = (id: number) =>
+    setAbiertos((s) => {
+      const n = new Set(s);
+      if (!n.delete(id)) n.add(id);
+      return n;
+    });
+
+  if (error)
+    return (
+      <>
+        <PageTitle title="Leasing Activos" subtitle="Contratos y equipos en leasing" />
+        <div className="panel" role="alert">
+          <p className="font-medium">
+            {faltanTablas(error) ? "Falta crear las tablas de leasing en la base de datos." : "No se pudieron cargar los contratos."}
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {faltanTablas(error)
+              ? "Ejecuta el archivo Leasing-tablas.sql en el editor SQL de Lovable y recarga esta página."
+              : "Revisa tu conexión y recarga la página."}
+          </p>
+        </div>
+      </>
+    );
+
+  return (
+    <>
+      <PageTitle
+        title="Leasing Activos"
+        subtitle={isPending ? "Cargando…" : `${list.length} contratos · aviso desde ${DIAS_AVISO_LEASING} días antes del término`}
+        action={
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              disabled={!filas.length}
+              onClick={() => exportarLeasing(filas).catch(() => toast.error("No se pudo crear el Excel"))}
+            >
+              <Download className="h-4 w-4" /> Exportar a Excel
+            </Button>
+            {isAdmin && (
+              <Button onClick={() => setEditar(contratoVacio())}>
+                <Plus className="h-4 w-4" /> Nuevo contrato
+              </Button>
+            )}
+          </div>
+        }
+      />
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatCard label="Contratos en curso" value={curso.length} hint={`Vencidos: ${cuenta("vencido")} · Por iniciar: ${cuenta("por-iniciar")}`} />
+        <StatCard label="Equipos en leasing" value={curso.reduce((n, c) => n + c.equipos.length, 0)} hint="De los contratos en curso" />
+        <StatCard label="Por vencer" value={porVencer} hint={`En los próximos ${DIAS_AVISO_LEASING} días`} tone={porVencer ? "warning" : "default"} />
+        <div className="panel">
+          <div className="text-sm text-muted-foreground">Costo mensual</div>
+          <div className="mt-1 space-y-0.5 text-xl font-bold tabular-nums">
+            {costos.length ? costos.map((c) => <div key={c.moneda}>{formatMonto(c.total, c.moneda)}</div>) : <div>$0</div>}
+          </div>
+          <div className="mt-2 text-xs">
+            {costos.length > 1 ? "Contratos en curso, por moneda" : "Contratos en curso"}
+          </div>
+        </div>
+      </div>
+
+      <div className="panel mt-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Tabs value={filtro} onValueChange={(v) => setFiltro(v as Filtro)}>
+            <TabsList className="h-auto flex-wrap">
+              <TabsTrigger value="todos">Todos ({list.length})</TabsTrigger>
+              <TabsTrigger value="por-vencer">Por vencer ({porVencer})</TabsTrigger>
+              <TabsTrigger value="vigente">Vigentes ({cuenta("vigente")})</TabsTrigger>
+              <TabsTrigger value="vencido">Vencidos ({cuenta("vencido")})</TabsTrigger>
+              {cuenta("por-iniciar") > 0 && <TabsTrigger value="por-iniciar">Por iniciar ({cuenta("por-iniciar")})</TabsTrigger>}
+            </TabsList>
+          </Tabs>
+          <Input className="max-w-xs" aria-label="Buscar en leasing" placeholder="Buscar proveedor, serie, usuario…" value={q} onChange={(e) => setQ(e.target.value)} />
+        </div>
+        <div className="mt-3 overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="text-left text-xs text-muted-foreground">
+              <tr>
+                <th className="px-2 py-2 font-medium">Contrato</th>
+                <th className="px-2 py-2 font-medium">Vigencia</th>
+                <th className="px-2 py-2 font-medium">Estado</th>
+                <th className="px-2 py-2 font-medium">Al término</th>
+                <th className="px-2 py-2 text-right font-medium">Cuota mensual</th>
+                {isAdmin && <th className="px-2 py-2"><span className="sr-only">Acciones</span></th>}
+              </tr>
+            </thead>
+            <tbody className="divide-y">
+              {filas.map((c) => {
+                const id = c.id!;
+                const e = estadoLeasing(c, hoy);
+                const d = diasHasta(c.termino, hoy);
+                const abierto = abiertos.has(id);
+                return (
+                  <Fragment key={id}>
+                    <tr>
+                      <td className="px-2 py-2.5">
+                        <div className="font-medium">{c.proveedor}{c.numero && <span className="font-normal text-muted-foreground"> · {c.numero}</span>}</div>
+                        <div className="text-xs text-muted-foreground">{c.empresa}</div>
+                        <button type="button" aria-expanded={abierto} onClick={() => alternar(id)} className="mt-1 flex items-center gap-1 text-xs text-primary hover:underline">
+                          {abierto ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+                          {c.equipos.length === 1 ? "1 equipo" : `${c.equipos.length} equipos`}
+                        </button>
+                      </td>
+                      <td className="whitespace-nowrap px-2 py-2.5 tabular-nums">
+                        {formatFecha(c.inicio)}
+                        <div>{formatFecha(c.termino)}</div>
+                      </td>
+                      <td className="whitespace-nowrap px-2 py-2.5">
+                        <div className={`font-medium ${TONO[e]}`}>{TEXTO_ESTADO[e]}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {d < 0 ? `venció hace ${-d} días` : d === 0 ? "vence hoy" : `quedan ${d} días`}
+                        </div>
+                      </td>
+                      <td className="px-2 py-2.5">
+                        <span className={e === "por-vencer" && c.opcion === "POR DEFINIR" ? "font-medium text-warning" : ""}>
+                          {c.opcion.charAt(0) + c.opcion.slice(1).toLowerCase()}
+                        </span>
+                      </td>
+                      <td className="whitespace-nowrap px-2 py-2.5 text-right font-medium tabular-nums">{formatMonto(c.cuota, c.moneda)}</td>
+                      {isAdmin && (
+                        <td className="whitespace-nowrap px-2 py-2.5 text-right">
+                          <Button variant="ghost" size="icon" title="Editar contrato" aria-label={`Editar contrato ${c.proveedor} ${c.numero}`} onClick={() => setEditar(c)}>
+                            <Pencil className="h-4 w-4 text-primary" />
+                          </Button>
+                          <Button variant="ghost" size="icon" title="Eliminar contrato" aria-label={`Eliminar contrato ${c.proveedor} ${c.numero}`} onClick={() => setBorrar(c)}>
+                            <Trash2 className="h-4 w-4 text-destructive" />
+                          </Button>
+                        </td>
+                      )}
+                    </tr>
+                    {abierto && (
+                      <tr>
+                        <td colSpan={isAdmin ? 6 : 5} className="bg-muted/40 px-4 py-3">
+                          {c.observaciones && <p className="mb-2 text-xs">{c.observaciones}</p>}
+                          {c.equipos.length === 0 ? (
+                            <p className="text-xs text-muted-foreground">Este contrato no tiene equipos registrados.</p>
+                          ) : (
+                            <ul className="space-y-1.5">
+                              {c.equipos.map((eq, i) => (
+                                <li key={i} className="flex flex-wrap gap-x-3 text-xs">
+                                  <span className="font-medium">{eq.tipo} {eq.marca} {eq.modelo}</span>
+                                  <span className="font-mono text-muted-foreground">{eq.serie || "sin serie"}</span>
+                                  <span>{[eq.usuario || "Sin usuario", eq.area, eq.ubicacion].filter(Boolean).join(" · ")}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          )}
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
+              {!isPending && filas.length === 0 && (
+                <tr>
+                  <td colSpan={isAdmin ? 6 : 5} className="px-2 py-8 text-center text-muted-foreground">
+                    {list.length ? "Ningún contrato coincide con la búsqueda." : isAdmin ? 'Aún no hay contratos. Usa "Nuevo contrato" para registrar el primero.' : "Aún no hay contratos de leasing."}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <LeasingDialog contrato={editar} proveedores={proveedores} onClose={() => setEditar(null)} />
+      <AlertDialog open={!!borrar} onOpenChange={(o) => !o && setBorrar(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>¿Eliminar este contrato?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {borrar && `Se eliminará ${borrar.proveedor} ${borrar.numero} con sus ${borrar.equipos.length} equipos. No se puede deshacer. El inventario no cambia.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() =>
+                borrar &&
+                eliminar.mutate(borrar, {
+                  onSuccess: () => toast.success("Contrato eliminado"),
+                  onError: (e) => toast.error(`No se pudo eliminar: ${e.message}`),
+                })
+              }
+            >
+              Eliminar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
+  );
+}

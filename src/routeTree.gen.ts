@@ -25,6 +25,7 @@ import { Route as AuthenticatedHistorialRouteImport } from './routes/_authentica
 import { Route as AuthenticatedImpresorasRouteImport } from './routes/_authenticated/impresoras'
 import { Route as AuthenticatedInformeRouteImport } from './routes/_authenticated/informe'
 import { Route as AuthenticatedInventarioRouteImport } from './routes/_authenticated/inventario'
+import { Route as AuthenticatedLeasingRouteImport } from './routes/_authenticated/leasing'
 import { Route as AuthenticatedMovimientosRouteImport } from './routes/_authenticated/movimientos'
 import { Route as AuthenticatedNuevoRouteImport } from './routes/_authenticated/nuevo'
 import { Route as AuthenticatedRenovacionRouteImport } from './routes/_authenticated/renovacion'
@@ -115,6 +116,11 @@ const AuthenticatedInventarioRoute = AuthenticatedInventarioRouteImport.update({
   path: '/inventario',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedLeasingRoute = AuthenticatedLeasingRouteImport.update({
+  id: '/leasing',
+  path: '/leasing',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedMovimientosRoute =
   AuthenticatedMovimientosRouteImport.update({
     id: '/movimientos',
@@ -174,6 +180,7 @@ export interface FileRoutesByFullPath {
   '/impresoras': typeof AuthenticatedImpresorasRoute
   '/informe': typeof AuthenticatedInformeRoute
   '/inventario': typeof AuthenticatedInventarioRoute
+  '/leasing': typeof AuthenticatedLeasingRoute
   '/movimientos': typeof AuthenticatedMovimientosRoute
   '/nuevo': typeof AuthenticatedNuevoRoute
   '/renovacion': typeof AuthenticatedRenovacionRoute
@@ -198,6 +205,7 @@ export interface FileRoutesByTo {
   '/impresoras': typeof AuthenticatedImpresorasRoute
   '/informe': typeof AuthenticatedInformeRoute
   '/inventario': typeof AuthenticatedInventarioRoute
+  '/leasing': typeof AuthenticatedLeasingRoute
   '/movimientos': typeof AuthenticatedMovimientosRoute
   '/nuevo': typeof AuthenticatedNuevoRoute
   '/renovacion': typeof AuthenticatedRenovacionRoute
@@ -225,6 +233,7 @@ export interface FileRoutesById {
   '/_authenticated/impresoras': typeof AuthenticatedImpresorasRoute
   '/_authenticated/informe': typeof AuthenticatedInformeRoute
   '/_authenticated/inventario': typeof AuthenticatedInventarioRoute
+  '/_authenticated/leasing': typeof AuthenticatedLeasingRoute
   '/_authenticated/movimientos': typeof AuthenticatedMovimientosRoute
   '/_authenticated/nuevo': typeof AuthenticatedNuevoRoute
   '/_authenticated/renovacion': typeof AuthenticatedRenovacionRoute
@@ -253,6 +262,7 @@ export interface FileRouteTypes {
     | '/impresoras'
     | '/informe'
     | '/inventario'
+    | '/leasing'
     | '/movimientos'
     | '/nuevo'
     | '/renovacion'
@@ -277,6 +287,7 @@ export interface FileRouteTypes {
     | '/impresoras'
     | '/informe'
     | '/inventario'
+    | '/leasing'
     | '/movimientos'
     | '/nuevo'
     | '/renovacion'
@@ -303,6 +314,7 @@ export interface FileRouteTypes {
     | '/_authenticated/impresoras'
     | '/_authenticated/informe'
     | '/_authenticated/inventario'
+    | '/_authenticated/leasing'
     | '/_authenticated/movimientos'
     | '/_authenticated/nuevo'
     | '/_authenticated/renovacion'
@@ -435,6 +447,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedInventarioRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/leasing': {
+      id: '/_authenticated/leasing'
+      path: '/leasing'
+      fullPath: '/leasing'
+      preLoaderRoute: typeof AuthenticatedLeasingRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/movimientos': {
       id: '/_authenticated/movimientos'
       path: '/movimientos'
@@ -507,6 +526,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedImpresorasRoute: typeof AuthenticatedImpresorasRoute
   AuthenticatedInformeRoute: typeof AuthenticatedInformeRoute
   AuthenticatedInventarioRoute: typeof AuthenticatedInventarioRoute
+  AuthenticatedLeasingRoute: typeof AuthenticatedLeasingRoute
   AuthenticatedMovimientosRoute: typeof AuthenticatedMovimientosRoute
   AuthenticatedNuevoRoute: typeof AuthenticatedNuevoRoute
   AuthenticatedRenovacionRoute: typeof AuthenticatedRenovacionRoute
@@ -531,6 +551,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedImpresorasRoute: AuthenticatedImpresorasRoute,
   AuthenticatedInformeRoute: AuthenticatedInformeRoute,
   AuthenticatedInventarioRoute: AuthenticatedInventarioRoute,
+  AuthenticatedLeasingRoute: AuthenticatedLeasingRoute,
   AuthenticatedMovimientosRoute: AuthenticatedMovimientosRoute,
   AuthenticatedNuevoRoute: AuthenticatedNuevoRoute,
   AuthenticatedRenovacionRoute: AuthenticatedRenovacionRoute,
