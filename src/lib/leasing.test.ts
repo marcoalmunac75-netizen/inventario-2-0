@@ -4,6 +4,7 @@ import {
   calendarioCuotas,
   costoMensual,
   cuotaPesos,
+  cuotasPorAnio,
   errorArchivo,
   formatPeso,
   formatValorUf,
@@ -14,6 +15,7 @@ import {
   formatMonto,
   hojasLeasing,
   leerMonto,
+  montoCuotas,
   type Contrato,
 } from "@/lib/leasing";
 
@@ -96,6 +98,17 @@ describe("cuotas", () => {
         .map((q) => q.fecha),
     ).toEqual(["2027-01-31", "2027-02-28", "2027-03-31"]);
     expect(calendarioCuotas(e)).toHaveLength(48);
+  });
+  it("resumen por año y montos", () => {
+    const e = p("2026-12-23", { primera_cuota: "2027-01-23" })!;
+    expect(cuotasPorAnio(e)).toEqual([
+      { anio: "2027", desde: 1, hasta: 12 },
+      { anio: "2028", desde: 13, hasta: 24 },
+      { anio: "2029", desde: 25, hasta: 36 },
+      { anio: "2030", desde: 37, hasta: 48 },
+    ]);
+    expect(montoCuotas(c({ cuota: 94000 }), 48)).toBe("$4.512.000");
+    expect(montoCuotas(c({ cuota: 1.5, moneda: "UF" }), 48)).toBe("UF 72,00");
   });
   it("sin número de cuotas no se muestra nada", () => {
     expect(p("2026-12-23", { cuotas: null })).toBeNull();

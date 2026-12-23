@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { ChevronDown, ChevronRight, Download, Paperclip, Pencil, Plus, Trash2 } from "lucide-react";
 import { PageTitle, StatCard } from "@/components/AppHeader";
 import { contratoVacio, LeasingDialog } from "@/components/LeasingDialog";
+import { ResumenCuotas } from "@/components/ResumenCuotas";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -22,7 +23,6 @@ import { diasHasta, hoyISO } from "@/lib/garantia";
 import { formatFecha } from "@/lib/inventory";
 import {
   buscarContratos,
-  calendarioCuotas,
   costoMensual,
   cuotaPesos,
   descargarArchivo,
@@ -329,38 +329,7 @@ function Leasing() {
                       <tr>
                         <td colSpan={isAdmin ? 6 : 5} className="bg-muted/40 px-4 py-3">
                           {c.observaciones && <p className="mb-2 text-xs">{c.observaciones}</p>}
-                          {plan && (
-                            <div className="mb-3">
-                              <p className="mb-1.5 text-xs font-medium">
-                                Cuotas · del {formatFecha(plan.primera)} al{" "}
-                                {formatFecha(plan.ultima)}
-                                {plan.terminado
-                                  ? ""
-                                  : ` · ${plan.actual ? "por venir" : "total"}: ${plan.total - plan.actual}`}
-                              </p>
-                              <ol className="grid grid-cols-2 gap-1 text-xs sm:grid-cols-4 lg:grid-cols-6">
-                                {calendarioCuotas(plan).map((q) => {
-                                  const esActual = !plan.terminado && q.n === plan.actual;
-                                  return (
-                                    <li
-                                      key={q.n}
-                                      aria-current={esActual ? "step" : undefined}
-                                      className={`flex justify-between gap-2 rounded border px-2 py-1 tabular-nums ${
-                                        esActual
-                                          ? "border-primary bg-primary font-medium text-primary-foreground"
-                                          : q.n <= plan.actual
-                                            ? "bg-muted text-muted-foreground"
-                                            : "bg-card"
-                                      }`}
-                                    >
-                                      <span>Cuota {q.n}</span>
-                                      <span>{formatFecha(q.fecha)}</span>
-                                    </li>
-                                  );
-                                })}
-                              </ol>
-                            </div>
-                          )}
+                          {plan && <ResumenCuotas contrato={c} plan={plan} />}
                           {c.archivos.length > 0 && (
                             <ul className="mb-3 flex flex-wrap gap-2">
                               {c.archivos.map((a) => (

@@ -120,6 +120,30 @@ export function textoCuotas(e: EstadoCuotas): string {
 export const calendarioCuotas = (e: EstadoCuotas) =>
   Array.from({ length: e.total }, (_, i) => ({ n: i + 1, fecha: sumarMeses(e.primera, i) }));
 
+export interface CuotasAnio {
+  anio: string;
+  desde: number;
+  hasta: number;
+}
+
+/** Resumen por año: 48 cuotas caben en 4 o 5 filas. */
+export function cuotasPorAnio(e: EstadoCuotas): CuotasAnio[] {
+  const out: CuotasAnio[] = [];
+  for (const q of calendarioCuotas(e)) {
+    const anio = q.fecha.slice(0, 4);
+    const u = out.at(-1);
+    if (u?.anio === anio) u.hasta = q.n;
+    else out.push({ anio, desde: q.n, hasta: q.n });
+  }
+  return out;
+}
+
+/** n cuotas en dinero: en pesos si se puede saber, si no en la moneda del contrato. */
+export function montoCuotas(c: Pick<Contrato, "cuota" | "moneda" | "valor_uf">, n: number): string {
+  const pesos = cuotaPesos(c);
+  return pesos === null ? formatMonto(c.cuota * n, c.moneda) : formatMonto(pesos * n, "CLP");
+}
+
 /** Cuota en pesos: directa, o en UF al valor fijo del contrato. null si no se puede saber. */
 export function cuotaPesos(c: Pick<Contrato, "cuota" | "moneda" | "valor_uf">): number | null {
   if (c.moneda === "CLP") return c.cuota;
