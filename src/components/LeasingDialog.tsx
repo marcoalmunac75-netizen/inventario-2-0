@@ -21,12 +21,14 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { mismaSerie } from "@/lib/importar";
-import { distinct, EMPRESAS, TIPOS, useInventory } from "@/lib/inventory";
+import { distinct, EMPRESAS, formatFecha, TIPOS, useInventory } from "@/lib/inventory";
 import {
   cuotaPesos,
   errorArchivo,
+  estadoCuotas,
   formatPeso,
   MAX_ARCHIVO,
+  MAX_CUOTAS,
   formatMonto,
   leerMonto,
   MONEDAS,
@@ -58,6 +60,8 @@ export const contratoVacio = (): Contrato => ({
   cuota: 0,
   moneda: "CLP",
   valor_uf: null,
+  cuotas: 48,
+  primera_cuota: null,
   opcion: "POR DEFINIR",
   observaciones: "",
   equipos: [equipoVacio()],
@@ -88,6 +92,7 @@ export function LeasingDialog({
   const [form, setForm] = useState<Contrato>(contratoVacio);
   const [cuota, setCuota] = useState("");
   const [valorUf, setValorUf] = useState("");
+  const [cuotas, setCuotas] = useState("");
   const [nuevos, setNuevos] = useState<File[]>([]);
   const [quitar, setQuitar] = useState<ArchivoLeasing[]>([]);
   const inputArchivo = useRef<HTMLInputElement>(null);
@@ -98,6 +103,7 @@ export function LeasingDialog({
   useEffect(() => {
     if (!contrato) return;
     setForm(contrato);
+    setCuotas(contrato.cuotas ? String(contrato.cuotas) : "");
     setNuevos([]);
     setQuitar([]);
     setCuota(contrato.id === null ? "" : String(contrato.cuota).replace(".", ","));
@@ -112,6 +118,11 @@ export function LeasingDialog({
   const uf = form.moneda === "UF" && valorUf.trim() ? leerMonto(valorUf) : null;
   const enPesos =
     monto !== null && uf ? cuotaPesos({ cuota: monto, moneda: "UF", valor_uf: uf }) : null;
+
+  const numCuotas = /^\d+$/.test(cuotas.trim()) ? Number(cuotas) : null;
+  const cuotasOk =
+    !cuotas.trim() || (numCuotas !== null && numCuotas >= 1 && numCuotas <= MAX_CUOTAS);
+  const plan = cuotasOk ? estadoCuotas({ ...form, cuotas: numCuotas }) : null;
 
   const adjuntar = (files: FileList | null) => {
     const ok: File[] = [];
@@ -133,6 +144,8 @@ export function LeasingDialog({
       return void toast.error("Faltan las fechas de inicio y término");
     if (form.termino < form.inicio) return void toast.error("El término es anterior al inicio");
     if (monto === null) return void toast.error("La cuota mensual no es un monto válido");
+    if (!cuotasOk)
+      return void toast.error(`El número de cuotas debe estar entre 1 y ${MAX_CUOTAS}`);
     // Menos de $1.000 es casi seguro un punto o una coma mal puesta.
     if (form.moneda === "UF" && valorUf.trim() && (uf === null || uf < 1000))
       return void toast.error(
@@ -155,6 +168,8 @@ export function LeasingDialog({
           observaciones: form.observaciones.trim(),
           cuota: monto,
           valor_uf: uf,
+          cuotas: numCuotas,
+          primera_cuota: form.primera_cuota || null,
           equipos: form.equipos
             .filter(conDatos)
             .map(
@@ -281,7 +296,35 @@ export function LeasingDialog({
                 </p>
               </Campo>
             )}
-            <div className={form.moneda === "UF" ? "sm:col-span-2 lg:col-span-1" : "sm:col-span-2"}>
+            <Campo id="l-cuotas" label="Número de cuotas">
+              <Input
+                id="l-cuotas"
+                inputMode="numeric"
+                placeholder="Ej. 48"
+                value={cuotas}
+                onChange={(e) => setCuotas(e.target.value)}
+              />
+              {plan && (
+                <p className="text-xs text-muted-foreground">
+                  Última cuota: {formatFecha(plan.ultima)}.
+                  {form.termino && plan.ultima > form.termino && (
+                    <span className="text-warning"> Es posterior al término del contrato.</span>
+                  )}
+                </p>
+              )}
+            </Campo>
+            <Campo id="l-primera" label="Fecha de la primera cuota">
+              <Input
+                id="l-primera"
+                type="date"
+                value={form.primera_cuota ?? ""}
+                onChange={(e) => set("primera_cuota", e.target.value || null)}
+              />
+              <p className="text-xs text-muted-foreground">
+                Si la dejas vacía, se usa la fecha de inicio.
+              </p>
+            </Campo>
+            <div className={form.moneda === "UF" ? "sm:col-span-2" : "sm:col-span-2 lg:col-span-3"}>
               <Campo id="l-obs" label="Observaciones">
                 <Textarea
                   id="l-obs"

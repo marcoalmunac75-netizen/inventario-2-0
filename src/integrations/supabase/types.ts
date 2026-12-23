@@ -278,6 +278,7 @@ export type Database = {
         Row: {
           cuota: number
           creado_at: string
+          cuotas: number | null
           empresa: string
           id: number
           inicio: string
@@ -285,6 +286,7 @@ export type Database = {
           numero: string
           observaciones: string
           opcion: string
+          primera_cuota: string | null
           proveedor: string
           termino: string
           valor_uf: number | null
@@ -293,6 +295,7 @@ export type Database = {
         Insert: {
           cuota?: number
           creado_at?: string
+          cuotas?: number | null
           empresa?: string
           id?: never
           inicio: string
@@ -300,6 +303,7 @@ export type Database = {
           numero?: string
           observaciones?: string
           opcion?: string
+          primera_cuota?: string | null
           proveedor: string
           termino: string
           valor_uf?: number | null
@@ -307,6 +311,7 @@ export type Database = {
         Update: {
           cuota?: number
           creado_at?: string
+          cuotas?: number | null
           empresa?: string
           id?: never
           inicio?: string
@@ -314,6 +319,7 @@ export type Database = {
           numero?: string
           observaciones?: string
           opcion?: string
+          primera_cuota?: string | null
           proveedor?: string
           termino?: string
           valor_uf?: number | null

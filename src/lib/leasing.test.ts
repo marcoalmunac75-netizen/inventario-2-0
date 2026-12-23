@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
   buscarContratos,
+  calendarioCuotas,
   costoMensual,
   cuotaPesos,
   errorArchivo,
   formatPeso,
   formatValorUf,
   rutaArchivo,
+  textoCuotas,
+  estadoCuotas,
   estadoLeasing,
   formatMonto,
   hojasLeasing,
@@ -25,6 +28,8 @@ const c = (x: Partial<Contrato>): Contrato => ({
   cuota: 100,
   moneda: "CLP",
   valor_uf: null,
+  cuotas: null,
+  primera_cuota: null,
   opcion: "POR DEFINIR",
   observaciones: "",
   equipos: [],
@@ -67,6 +72,34 @@ it("la UF fija deja la cuota constante en pesos y la suma con los pesos", () => 
     { moneda: "CLP", total: 1798261 },
     { moneda: "UF", total: 2 },
   ]);
+});
+
+describe("cuotas", () => {
+  const p = (hoy: string, x: Partial<Contrato> = {}) =>
+    estadoCuotas(c({ inicio: "2026-12-23", termino: "2030-12-31", cuotas: 48, ...x }), hoy);
+  it.each([
+    ["2026-12-23", "Cuota 1 de 48"],
+    ["2026-12-31", "Cuota 1 de 48"],
+    ["2027-01-01", "Cuota 2 de 48"],
+    ["2030-11-30", "Cuota 48 de 48"],
+    ["2030-12-01", "48 cuotas completas"],
+    ["2026-11-30", "48 cuotas, desde 23-12-2026"],
+  ])("%s: %s", (hoy, t) => {
+    expect(textoCuotas(p(hoy)!)).toBe(t);
+  });
+  it("con otra fecha de primera cuota", () => {
+    const e = p("2026-12-23", { primera_cuota: "2027-01-31" })!;
+    expect([e.actual, e.ultima]).toEqual([0, "2030-12-31"]);
+    expect(
+      calendarioCuotas(e)
+        .slice(0, 3)
+        .map((q) => q.fecha),
+    ).toEqual(["2027-01-31", "2027-02-28", "2027-03-31"]);
+    expect(calendarioCuotas(e)).toHaveLength(48);
+  });
+  it("sin número de cuotas no se muestra nada", () => {
+    expect(p("2026-12-23", { cuotas: null })).toBeNull();
+  });
 });
 
 describe("montos", () => {

@@ -47,6 +47,10 @@ export interface Contrato {
   moneda: Moneda;
   /** Valor fijo de la UF en pesos; null si el contrato no es en UF o no se fijó. */
   valor_uf: number | null;
+  /** Total de cuotas mensuales; null si no se indicó. */
+  cuotas: number | null;
+  /** Fecha de la primera cuota; null = la fecha de inicio. */
+  primera_cuota: string | null;
   opcion: string;
   observaciones: string;
   equipos: EquipoLeasing[];
@@ -68,6 +72,53 @@ export function estadoLeasing(
 /** En curso hoy: vigentes, incluidos los que están por vencer. */
 export const enCurso = (c: Contrato, hoy = hoyISO()) =>
   ["vigente", "por-vencer"].includes(estadoLeasing(c, hoy));
+
+export const MAX_CUOTAS = 240;
+
+/** Suma meses conservando el día; si el mes es más corto, usa su último día (31-01 → 28-02). */
+export function sumarMeses(iso: string, n: number): string {
+  const [a, m, d] = iso.split("-").map(Number) as [number, number, number];
+  const ultimo = new Date(Date.UTC(a, m + n, 0)).getUTCDate();
+  return new Date(Date.UTC(a, m - 1 + n, Math.min(d, ultimo))).toISOString().slice(0, 10);
+}
+
+export interface EstadoCuotas {
+  total: number;
+  /** Cuota del mes en curso: 0 si aún no llega la primera, y el total si ya pasaron todas. */
+  actual: number;
+  terminado: boolean;
+  primera: string;
+  ultima: string;
+}
+
+/** En qué cuota va el contrato según el mes calendario. No indica si está pagada. */
+export function estadoCuotas(
+  c: Pick<Contrato, "inicio" | "cuotas" | "primera_cuota">,
+  hoy = hoyISO(),
+): EstadoCuotas | null {
+  const primera = c.primera_cuota || c.inicio;
+  if (!c.cuotas || !primera) return null;
+  const mes = (f: string) => Number(f.slice(0, 4)) * 12 + Number(f.slice(5, 7));
+  const n = mes(hoy) - mes(primera) + 1;
+  return {
+    total: c.cuotas,
+    actual: Math.min(c.cuotas, Math.max(0, n)),
+    terminado: n > c.cuotas,
+    primera,
+    ultima: sumarMeses(primera, c.cuotas - 1),
+  };
+}
+
+export function textoCuotas(e: EstadoCuotas): string {
+  if (e.terminado) return `${e.total} cuotas completas`;
+  return e.actual === 0
+    ? `${e.total} cuotas, desde ${formatFecha(e.primera)}`
+    : `Cuota ${e.actual} de ${e.total}`;
+}
+
+/** Calendario completo: número y fecha de cada cuota. */
+export const calendarioCuotas = (e: EstadoCuotas) =>
+  Array.from({ length: e.total }, (_, i) => ({ n: i + 1, fecha: sumarMeses(e.primera, i) }));
 
 /** Cuota en pesos: directa, o en UF al valor fijo del contrato. null si no se puede saber. */
 export function cuotaPesos(c: Pick<Contrato, "cuota" | "moneda" | "valor_uf">): number | null {
@@ -153,6 +204,9 @@ export function useLeasing() {
             ...c,
             cuota: Number(c.cuota),
             valor_uf: c.valor_uf ? Number(c.valor_uf) : null,
+            // Sin el SQL de cuotas estas columnas no vienen.
+            cuotas: c.cuotas ?? null,
+            primera_cuota: c.primera_cuota ?? null,
             moneda: c.moneda as Moneda,
             equipos: leasing_equipos.map(({ id: _i, contrato_id: _k, ...e }) => e),
             archivos: leasing_archivos.map(({ id, ruta, nombre, tamano }) => ({
@@ -181,6 +235,11 @@ const textoCuota = (c: Contrato) => {
       ? ""
       : ` = ${formatMonto(pesos, "CLP")} (UF fija a ${formatValorUf(c.valor_uf!)})`
   }`;
+};
+
+const lineaCuotas = (c: Contrato) => {
+  const e = estadoCuotas(c);
+  return e ? [`Cuotas: ${e.total}, del ${formatFecha(e.primera)} al ${formatFecha(e.ultima)}`] : [];
 };
 
 const nombre = (c: Pick<Contrato, "proveedor" | "numero">) =>
@@ -288,6 +347,7 @@ export function useGuardarLeasing() {
       avisar(`${c.id === null ? "Nuevo leasing" : "Leasing modificado"}: ${nombre(c)}`, [
         `Vigencia: ${formatFecha(c.inicio)} a ${formatFecha(c.termino)}`,
         textoCuota(c),
+        ...lineaCuotas(c),
         `Al término: ${c.opcion}`,
         `Equipos: ${c.equipos.length}`,
         ...(subidos ? [`Archivos adjuntados: ${subidos}`] : []),
@@ -316,6 +376,7 @@ export function useEliminarLeasing() {
       avisar(`Leasing eliminado: ${nombre(c)}`, [
         `Vigencia: ${formatFecha(c.inicio)} a ${formatFecha(c.termino)}`,
         textoCuota(c),
+        ...lineaCuotas(c),
         ...c.equipos.map((e) => `${e.tipo} ${e.marca} ${e.modelo} · serie ${e.serie || "—"}`),
         ...c.archivos.map((a) => `Archivo eliminado: ${a.nombre}`),
       ]);
@@ -331,10 +392,14 @@ export const TEXTO_ESTADO: Record<EstadoLeasing, string> = {
   vencido: "Vencido",
 };
 
-/** Hojas del Excel: contratos y equipos. */
+/** Hojas del Excel: contratos, equipos y calendario de cuotas. */
 export function hojasLeasing(list: Contrato[], hoy = hoyISO()) {
   // Número de serie de Excel: así la fecha llega como fecha y no como texto.
   const fecha = (iso: string) => ({ fecha: Date.parse(`${iso}T00:00:00Z`) / 86_400_000 + 25_569 });
+  const ultima = (c: Contrato) => {
+    const e = estadoCuotas(c, hoy);
+    return e ? fecha(e.ultima) : "";
+  };
   return {
     Contratos: [
       [
@@ -349,6 +414,9 @@ export function hojasLeasing(list: Contrato[], hoy = hoyISO()) {
         "MONEDA",
         "VALOR UF FIJO",
         "CUOTA EN PESOS",
+        "N° DE CUOTAS",
+        "CUOTA ACTUAL",
+        "ÚLTIMA CUOTA",
         "AL TÉRMINO",
         "EQUIPOS",
         "ARCHIVOS",
@@ -366,6 +434,9 @@ export function hojasLeasing(list: Contrato[], hoy = hoyISO()) {
         c.moneda,
         c.valor_uf ?? "",
         cuotaPesos(c) ?? "",
+        c.cuotas ?? "",
+        estadoCuotas(c, hoy)?.actual ?? "",
+        ultima(c),
         c.opcion,
         c.equipos.length,
         c.archivos.map((a) => a.nombre).join(", "),
@@ -399,6 +470,24 @@ export function hojasLeasing(list: Contrato[], hoy = hoyISO()) {
           e.ubicacion,
         ]),
       ),
+    ],
+    Cuotas: [
+      ["PROVEEDOR", "N° DE CONTRATO", "CUOTA", "DE", "FECHA", "MONTO", "MONEDA", "EN PESOS"],
+      ...list.flatMap((c) => {
+        const e = estadoCuotas(c, hoy);
+        return e
+          ? calendarioCuotas(e).map((q) => [
+              c.proveedor,
+              c.numero,
+              q.n,
+              e.total,
+              fecha(q.fecha),
+              c.cuota,
+              c.moneda,
+              cuotaPesos(c) ?? "",
+            ])
+          : [];
+      }),
     ],
   };
 }
