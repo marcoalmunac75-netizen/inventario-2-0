@@ -276,8 +276,8 @@ export type Database = {
       }
       leasing_contratos: {
         Row: {
-          cuota: number
           creado_at: string
+          cuota: number
           cuotas: number | null
           empresa: string
           id: number
@@ -293,8 +293,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          cuota?: number
           creado_at?: string
+          cuota?: number
           cuotas?: number | null
           empresa?: string
           id?: never
@@ -309,8 +309,8 @@ export type Database = {
           valor_uf?: number | null
         }
         Update: {
-          cuota?: number
           creado_at?: string
+          cuota?: number
           cuotas?: number | null
           empresa?: string
           id?: never
@@ -421,7 +421,10 @@ export type Database = {
     }
     Functions: {
       crear_agente_impresoras: { Args: { nombre: string }; Returns: string }
-      guardar_leasing: { Args: { contrato: Json; equipos: Json }; Returns: number }
+      guardar_leasing: {
+        Args: { contrato: Json; equipos: Json }
+        Returns: number
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
