@@ -14,6 +14,54 @@ export type Database = {
   }
   public: {
     Tables: {
+      actas: {
+        Row: {
+          activo_id: string
+          creado_at: string
+          creado_email: string
+          creado_por: string | null
+          datos: Json
+          fecha: string
+          firma_entrega: string | null
+          firma_recibe: string | null
+          id: string
+          numero: string
+          recibe: string
+          rut: string
+          version: number
+        }
+        Insert: {
+          activo_id: string
+          creado_at?: string
+          creado_email?: string
+          creado_por?: string | null
+          datos: Json
+          fecha: string
+          firma_entrega?: string | null
+          firma_recibe?: string | null
+          id?: string
+          numero: string
+          recibe: string
+          rut?: string
+          version?: number
+        }
+        Update: {
+          activo_id?: string
+          creado_at?: string
+          creado_email?: string
+          creado_por?: string | null
+          datos?: Json
+          fecha?: string
+          firma_entrega?: string | null
+          firma_recibe?: string | null
+          id?: string
+          numero?: string
+          recibe?: string
+          rut?: string
+          version?: number
+        }
+        Relationships: []
+      }
       activo_eventos: {
         Row: {
           activo_id: string

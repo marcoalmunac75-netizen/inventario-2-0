@@ -5,7 +5,16 @@ import { Eraser } from "lucide-react";
  * Recuadro para firmar con el dedo, lápiz o mouse. La firma queda dibujada en el
  * canvas, que sale tal cual al imprimir o guardar como PDF.
  */
-export function FirmaPad({ label, nombre }: { label: string; nombre: string }) {
+export function FirmaPad({
+  label,
+  nombre,
+  onCambio,
+}: {
+  label: string;
+  nombre: string;
+  /** Recibe la firma como PNG al terminar cada trazo, o null al borrarla. */
+  onCambio?: (png: string | null) => void;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const dibujando = useRef(false);
   const [vacia, setVacia] = useState(true);
@@ -56,7 +65,9 @@ export function FirmaPad({ label, nombre }: { label: string; nombre: string }) {
   };
 
   const terminar = () => {
+    if (!dibujando.current) return;
     dibujando.current = false;
+    onCambio?.(canvas.current?.toDataURL("image/png") ?? null);
   };
 
   const limpiar = () => {
@@ -68,6 +79,7 @@ export function FirmaPad({ label, nombre }: { label: string; nombre: string }) {
     ctx.clearRect(0, 0, c.width, c.height);
     ctx.restore();
     setVacia(true);
+    onCambio?.(null);
   };
 
   return (

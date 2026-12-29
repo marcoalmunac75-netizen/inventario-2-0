@@ -3,6 +3,14 @@ import { useEffect, useMemo, useState } from "react";
 import { FileDown, History, Search } from "lucide-react";
 import { PageTitle } from "@/components/AppHeader";
 import { ActualizarRegistros } from "@/components/ActualizarRegistros";
+import {
+  ActaGuardadaVista,
+  ActasGuardadas,
+  DocumentoActa,
+  GuardarActa,
+  ddmmaaaa,
+  imprimirActa,
+} from "@/components/ActasGuardadas";
 import { FirmaPad } from "@/components/FirmaPad";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -17,6 +25,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
+import { formatRut, type DatosDocumento } from "@/lib/actas";
 import { useIsAdmin, useProfile } from "@/lib/auth";
 import { useInventory, useUpdateEstado, type Activo } from "@/lib/inventory";
 
@@ -31,8 +40,12 @@ export const Route = createFileRoute("/_authenticated/acta")({
       },
     ],
   }),
-  validateSearch: (search: Record<string, unknown>): { id?: string } =>
-    typeof search["id"] === "string" && search["id"] ? { id: search["id"] } : {},
+  validateSearch: (search: Record<string, unknown>): { id?: string; guardada?: string } => ({
+    ...(typeof search["id"] === "string" && search["id"] ? { id: search["id"] } : {}),
+    ...(typeof search["guardada"] === "string" && search["guardada"]
+      ? { guardada: search["guardada"] }
+      : {}),
+  }),
   component: Acta,
 });
 
@@ -75,17 +88,13 @@ const hoyISO = () => {
   const p = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 };
-const ddmmaaaa = (iso: string) => {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  return m ? `${m[3]}-${m[2]}-${m[1]}` : iso;
-};
-
 function Acta() {
   const list = useInventory();
-  const { id } = Route.useSearch();
+  const { id, guardada } = Route.useSearch();
   const navigate = useNavigate({ from: "/acta" });
   const { user } = Route.useRouteContext();
   const profile = useProfile(user.id);
+  const isAdmin = useIsAdmin(user.id);
   const activo = useMemo(() => list.find((a) => a.id === id) ?? null, [list, id]);
 
   return (
@@ -96,12 +105,21 @@ function Acta() {
           subtitle="Completa los datos, firmen en pantalla y guárdala como PDF"
         />
       </div>
-      {!activo ? (
-        <ElegirActivo
-          list={list}
-          buscado={id}
-          onElegir={(a) => navigate({ search: { id: a.id } })}
-        />
+      {guardada ? (
+        <ActaGuardadaVista id={guardada} isAdmin={isAdmin} />
+      ) : !activo ? (
+        <>
+          <ElegirActivo
+            list={list}
+            buscado={id}
+            onElegir={(a) => navigate({ search: { id: a.id } })}
+          />
+          {isAdmin && (
+            <div className="panel mx-auto mt-4 max-w-xl">
+              <ActasGuardadas />
+            </div>
+          )}
+        </>
       ) : (
         // key: al cambiar de equipo se limpia el formulario y las firmas.
         <Formulario
@@ -209,13 +227,8 @@ function Formulario({ activo, entregadoPor }: { activo: Activo; entregadoPor: st
   const listaAccesorios = [...accesorios, ...(otros.trim() ? [otros.trim()] : [])];
   const numero = `${prestamo ? "PR-" : ""}${activo.id}-${fecha.replaceAll("-", "")}`;
 
-  const descargar = () => {
-    // El nombre del PDF lo toma el navegador desde el título de la página.
-    const anterior = document.title;
-    document.title = `Acta ${prestamo ? "prestamo " : ""}${activo.id} ${recibe}`.trim();
-    window.print();
-    document.title = anterior;
-  };
+  const [firmaRecibe, setFirmaRecibe] = useState<string | null>(null);
+  const [firmaEntrega, setFirmaEntrega] = useState<string | null>(null);
 
   const equipo: [string, string][] = (
     [
@@ -231,6 +244,25 @@ function Formulario({ activo, entregadoPor }: { activo: Activo; entregadoPor: st
       ["Ubicación", activo.ubicacion],
     ] as [string, string][]
   ).filter(([, v]) => v.trim());
+
+  const documento: DatosDocumento = {
+    activoId: activo.id,
+    empresa: activo.empresa,
+    numero,
+    prestamo,
+    fecha,
+    devolucion: prestamo ? devolucion : "",
+    motivo: prestamo ? motivo.trim() : "",
+    recibe: recibe.trim(),
+    rut: formatRut(rut),
+    cargo: cargo.trim(),
+    entrega: entrega.trim(),
+    equipo,
+    condicion,
+    accesorios: listaAccesorios,
+    observaciones: obs.trim(),
+    compromiso: prestamo ? compromisoPrestamo(devolucion ? ddmmaaaa(devolucion) : "") : COMPROMISO,
+  };
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)] print:block">
@@ -354,7 +386,7 @@ function Formulario({ activo, entregadoPor }: { activo: Activo; entregadoPor: st
             placeholder="Rayones, detalles, software instalado…"
           />
         </div>
-        <Button className="w-full" onClick={descargar}>
+        <Button className="w-full" onClick={() => imprimirActa(documento)}>
           <FileDown className="h-4 w-4" /> Descargar PDF
         </Button>
         <p className="text-xs text-muted-foreground">
@@ -368,100 +400,37 @@ function Formulario({ activo, entregadoPor }: { activo: Activo; entregadoPor: st
         >
           <History className="h-3 w-3" /> Ver historial de {activo.id}
         </Link>
+        {isAdmin && <ActasGuardadas activoId={activo.id} />}
       </div>
 
       {/* Documento: esto es lo que se imprime */}
-      <article className="acta-doc rounded-xl border bg-white p-8 text-[13px] leading-relaxed text-slate-900 shadow-sm print:rounded-none print:border-0 print:p-0 print:shadow-none">
-        <header className="flex items-start justify-between gap-4 border-b-2 border-slate-900 pb-3">
-          <div>
-            <div className="text-xs uppercase tracking-wide text-slate-500">
-              {activo.empresa || "Gerencia de Informática"}
-            </div>
-            <h2 className="text-lg font-bold">
-              {prestamo ? "ACTA DE ENTREGA DE EQUIPO EN PRÉSTAMO" : "ACTA DE ENTREGA DE EQUIPO"}
-            </h2>
-          </div>
-          <div className="text-right text-xs">
-            <div>
-              N° <span className="font-mono">{numero}</span>
-            </div>
-            <div>Fecha: {ddmmaaaa(fecha)}</div>
-          </div>
-        </header>
-
-        {prestamo && (
-          <p className="mt-3 rounded border-2 border-slate-900 px-3 py-1.5">
-            <b>PRÉSTAMO TEMPORAL</b> · Devolución:{" "}
-            <b>
-              {devolucion ? ddmmaaaa(devolucion) : "cuando la Gerencia de Informática lo solicite"}
-            </b>
-            {motivo.trim() && <> · Motivo: {motivo.trim()}</>}
-          </p>
-        )}
-
-        <section className="mt-4">
-          <h3 className="mb-1 font-semibold">1. Datos de quien recibe</h3>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5">
-            <dt className="text-slate-500">Nombre</dt>
-            <dd>{recibe || "—"}</dd>
-            <dt className="text-slate-500">RUT</dt>
-            <dd>{rut || "—"}</dd>
-            <dt className="text-slate-500">Cargo / área</dt>
-            <dd>{cargo || "—"}</dd>
-          </dl>
-        </section>
-
-        <section className="mt-4">
-          <h3 className="mb-1 font-semibold">2. Equipo {prestamo ? "prestado" : "entregado"}</h3>
-          <table className="w-full border-collapse text-left">
-            <tbody>
-              {equipo.map(([k, v]) => (
-                <tr key={k} className="border-b border-slate-200">
-                  <th className="w-44 py-1 pr-3 print:py-0.5 font-normal text-slate-500">{k}</th>
-                  <td className="py-1 print:py-0.5">{v}</td>
-                </tr>
-              ))}
-
-              <tr className="border-b border-slate-200">
-                <th className="py-1 pr-3 font-normal print:py-0.5 text-slate-500">Estado</th>
-                <td className="py-1 print:py-0.5">{condicion}</td>
-              </tr>
-              <tr className="border-b border-slate-200">
-                <th className="py-1 pr-3 font-normal print:py-0.5 text-slate-500">Accesorios</th>
-                <td className="py-1 print:py-0.5">
-                  {listaAccesorios.length ? listaAccesorios.join(", ") : "Ninguno"}
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          {obs.trim() && (
-            <p className="mt-2 whitespace-pre-wrap">
-              <span className="text-slate-500">Observaciones: </span>
-              {obs.trim()}
-            </p>
-          )}
-        </section>
-
-        <section className="mt-4">
-          <h3 className="mb-1 font-semibold">3. Compromiso de uso</h3>
-          <p className="text-justify">
-            {prestamo ? compromisoPrestamo(devolucion ? ddmmaaaa(devolucion) : "") : COMPROMISO}
-          </p>
-        </section>
-
-        <section className="mt-8 grid grid-cols-2 gap-8 break-inside-avoid print:mt-6">
-          <FirmaPad label={prestamo ? "Recibe en préstamo" : "Recibe conforme"} nombre={recibe} />
-          <FirmaPad label="Entrega · Gerencia de Informática" nombre={entrega} />
-        </section>
+      <DocumentoActa
+        d={documento}
+        firmas={
+          <>
+            <FirmaPad
+              label={prestamo ? "Recibe en préstamo" : "Recibe conforme"}
+              nombre={recibe}
+              onCambio={setFirmaRecibe}
+            />
+            <FirmaPad
+              label="Entrega · Gerencia de Informática"
+              nombre={entrega}
+              onCambio={setFirmaEntrega}
+            />
+          </>
+        }
+      >
         {isAdmin && (
-          <div className="mt-10 flex justify-center print:hidden">
+          <div className="mt-10 flex flex-wrap justify-center gap-3 print:hidden">
+            <GuardarActa datos={documento} firmaRecibe={firmaRecibe} firmaEntrega={firmaEntrega} />
             <ActualizarRegistros
               activo={activo}
               datos={{ recibe, cargo, fecha, condicion, prestamo }}
             />
           </div>
         )}
-      </article>
+      </DocumentoActa>
     </div>
   );
 }

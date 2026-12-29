@@ -50,8 +50,8 @@ export function ActualizarRegistros({ activo, datos }: { activo: Activo; datos: 
           <AlertDialogHeader>
             <AlertDialogTitle>¿Actualizar {activo.id} en el inventario?</AlertDialogTitle>
             <AlertDialogDescription>
-              Se guardarán estos cambios. El RUT, los accesorios, las observaciones y las firmas
-              quedan solo en el PDF.
+              Se guardarán estos cambios. El RUT, los accesorios, las observaciones y las firmas no
+              van al inventario: para conservarlos usa Guardar acta.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <dl className="divide-y rounded-md border text-sm">
