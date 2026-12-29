@@ -43,6 +43,13 @@
       "when": 1797447330936,
       "tag": "0005_completar_mac_impresoras",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798545036490,
+      "tag": "0006_alertas_impresoras_correo",
+      "breakpoints": true
     }
   ]
 }

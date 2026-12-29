@@ -186,6 +186,91 @@ export type Database = {
         }
         Relationships: []
       }
+      impresora_alertas_config: {
+        Row: {
+          actualizado_at: string
+          id: string
+          resumen_inicial_pendiente: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          actualizado_at?: string
+          id: string
+          resumen_inicial_pendiente?: boolean
+        }
+        Update: {
+          actualizado_at?: string
+          id?: string
+          resumen_inicial_pendiente?: boolean
+        }
+        Relationships: []
+      }
+      impresora_alertas_envios: {
+        Row: {
+          asunto: string
+          codigo: string
+          creado_at: string
+          detalle: string
+          enviado_at: string | null
+          estado: string
+          evento: string
+          id: number
+          impresora: string
+          intentos: number
+          ip: string
+          leido_at: string | null
+          porcentaje: number | null
+          problema_id: number | null
+          tipo: string
+          ultimo_error: string
+        }
+        ComputedFields: never
+        Insert: {
+          asunto?: string
+          codigo?: string
+          creado_at?: string
+          detalle?: string
+          enviado_at?: string | null
+          estado?: string
+          evento: string
+          id?: never
+          impresora?: string
+          intentos?: number
+          ip?: string
+          leido_at?: string | null
+          porcentaje?: number | null
+          problema_id?: number | null
+          tipo: string
+          ultimo_error?: string
+        }
+        Update: {
+          asunto?: string
+          codigo?: string
+          creado_at?: string
+          detalle?: string
+          enviado_at?: string | null
+          estado?: string
+          evento?: string
+          id?: never
+          impresora?: string
+          intentos?: number
+          ip?: string
+          leido_at?: string | null
+          porcentaje?: number | null
+          problema_id?: number | null
+          tipo?: string
+          ultimo_error?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "impresora_alertas_envios_problema_id_fkey"
+            columns: ["problema_id"]
+            isOneToOne: false
+            referencedRelation: "impresora_problemas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       impresora_lecturas: {
         Row: {
           agente: string
@@ -235,6 +320,58 @@ export type Database = {
           responde?: boolean
           serie?: string
           toner?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      impresora_problemas: {
+        Row: {
+          activo: boolean
+          actualizado_at: string
+          clave: string
+          codigo: string
+          creado_at: string
+          detalle: string
+          id: number
+          impresora: string
+          inicio: string
+          ip: string
+          notificado_en: string | null
+          resuelto_at: string | null
+          tipo: string
+          ultima_lectura: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          activo?: boolean
+          actualizado_at?: string
+          clave: string
+          codigo?: string
+          creado_at?: string
+          detalle?: string
+          id?: never
+          impresora?: string
+          inicio?: string
+          ip?: string
+          notificado_en?: string | null
+          resuelto_at?: string | null
+          tipo: string
+          ultima_lectura?: string | null
+        }
+        Update: {
+          activo?: boolean
+          actualizado_at?: string
+          clave?: string
+          codigo?: string
+          creado_at?: string
+          detalle?: string
+          id?: never
+          impresora?: string
+          inicio?: string
+          ip?: string
+          notificado_en?: string | null
+          resuelto_at?: string | null
+          tipo?: string
+          ultima_lectura?: string | null
         }
         Relationships: []
       }
@@ -420,7 +557,29 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      activar_problema_impresora: {
+        Args: {
+          p_clave: string
+          p_codigo: string
+          p_demora_minutos?: number
+          p_detalle: string
+          p_impresora: string
+          p_ip: string
+          p_leido_at: string
+          p_porcentaje?: number
+          p_tipo: string
+        }
+        Returns: undefined
+      }
       crear_agente_impresoras: { Args: { nombre: string }; Returns: string }
+      evaluar_agentes_impresoras: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      evaluar_alertas_impresoras: {
+        Args: { p_ips?: string[] }
+        Returns: undefined
+      }
       guardar_leasing: {
         Args: { contrato: Json; equipos: Json }
         Returns: number
@@ -433,6 +592,15 @@ export type Database = {
         Returns: boolean
       }
       is_company_user: { Args: Record<PropertyKey, never>; Returns: boolean }
+      marcar_envios_impresoras: {
+        Args: {
+          p_asunto?: string
+          p_error?: string
+          p_estado: string
+          p_ids: number[]
+        }
+        Returns: undefined
+      }
       paginas_diarias_impresoras: {
         Args: { dias?: number }
         Returns: {
@@ -446,6 +614,10 @@ export type Database = {
       registrar_lecturas_impresoras: {
         Args: { clave: string; lecturas: Json }
         Returns: number
+      }
+      resolver_problema_impresora: {
+        Args: { p_clave: string; p_leido_at: string; p_porcentaje?: number }
+        Returns: undefined
       }
       ultimas_lecturas_impresoras: {
         Args: Record<PropertyKey, never>
