@@ -162,3 +162,10 @@
     break-after: auto;
   }
 }
+
+/* Los avisos en pantalla no salen al imprimir ni al guardar como PDF. */
+@media print {
+  [data-sonner-toaster] {
+    display: none !important;
+  }
+}

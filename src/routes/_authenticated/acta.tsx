@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { FileDown, History, Search } from "lucide-react";
 import { PageTitle } from "@/components/AppHeader";
+import { ActualizarRegistros } from "@/components/ActualizarRegistros";
 import { FirmaPad } from "@/components/FirmaPad";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -452,6 +453,14 @@ function Formulario({ activo, entregadoPor }: { activo: Activo; entregadoPor: st
           <FirmaPad label={prestamo ? "Recibe en préstamo" : "Recibe conforme"} nombre={recibe} />
           <FirmaPad label="Entrega · Gerencia de Informática" nombre={entrega} />
         </section>
+        {isAdmin && (
+          <div className="mt-10 flex justify-center print:hidden">
+            <ActualizarRegistros
+              activo={activo}
+              datos={{ recibe, cargo, fecha, condicion, prestamo }}
+            />
+          </div>
+        )}
       </article>
     </div>
   );

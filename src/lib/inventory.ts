@@ -236,6 +236,46 @@ export function useUpdateUsuario() {
   });
 }
 
+/** Aplica al inventario los datos de un acta de entrega, en un solo guardado. */
+export function useActualizarDesdeActa() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      id,
+      cambios,
+    }: {
+      id: string;
+      cambios: {
+        campo: keyof Activo;
+        label: string;
+        antes: string;
+        despues: string;
+        texto: string;
+      }[];
+    }) => {
+      const fila = Object.fromEntries(
+        cambios.map((c) => [c.campo === "fechaEntrega" ? "fecha_entrega" : c.campo, c.despues]),
+      ) as Database["public"]["Tables"]["activos"]["Update"];
+      // select().single(): sin permiso de administrador no se modifica ninguna fila y debe avisar error.
+      const { error } = await supabase
+        .from("activos")
+        .update(fila)
+        .eq("id", id)
+        .select("id")
+        .single();
+      if (error) throw error;
+    },
+    onMutate: ({ id }) => ({ antes: enCache(qc, id) }),
+    onSuccess: (_d, { id, cambios }, ctx) => {
+      avisar(`Acta de entrega aplicada en ${id}`, [
+        ...(ctx?.antes ? [describir(ctx.antes)] : []),
+        ...cambios.map((c) => `${c.label}: ${c.antes || "—"} → ${c.texto}`),
+      ]);
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ACTIVOS_KEY }),
+  });
+}
+
 /**
  * Guarda la fecha de término de garantía (AAAA-MM-DD) de varios activos. Solo toca el campo
  * `garantia`; las políticas de la base de datos dejan escribir únicamente a administradores.
