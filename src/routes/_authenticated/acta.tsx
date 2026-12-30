@@ -12,6 +12,7 @@ import {
   ddmmaaaa,
   imprimirActa,
 } from "@/components/ActasGuardadas";
+import { FirmaEntrega } from "@/components/FirmaEntrega";
 import { FirmaPad } from "@/components/FirmaPad";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -476,7 +477,9 @@ function Formulario({
               nombre={recibe}
               onCambio={setFirmaRecibe}
             />
-            <FirmaPad
+            <FirmaEntrega
+              userId={user.id}
+              miNombre={entregadoPor}
               label="Entrega · Gerencia de Informática"
               nombre={entrega}
               onCambio={setFirmaEntrega}

@@ -423,6 +423,24 @@ export type Database = {
         }
         Relationships: []
       }
+      firmas_usuarios: {
+        Row: {
+          actualizado_at: string
+          firma: string
+          user_id: string
+        }
+        Insert: {
+          actualizado_at?: string
+          firma: string
+          user_id?: string
+        }
+        Update: {
+          actualizado_at?: string
+          firma?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       leasing_archivos: {
         Row: {
           contrato_id: number

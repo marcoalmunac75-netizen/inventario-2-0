@@ -279,7 +279,7 @@ export function ActasGuardadas({ activoId }: { activoId?: string }) {
   );
 }
 
-function Firma({ png, nombre, label }: { png: string | null; nombre: string; label: string }) {
+export function Firma({ png, nombre, label }: { png: string | null; nombre: string; label: string }) {
   return (
     <div className="flex flex-col">
       <div className="h-28 print:h-20">
