@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { claveSerie, mismaSerie } from "@/lib/importar";
 import { distinct, EMPRESAS, TIPOS, useInventory } from "@/lib/inventory";
 import {
-  faltaEmpresaEquipo,
+  faltanColumnasEquipo,
   useAgregarEquipoLeasing,
   type Contrato,
   type EquipoLeasing,
@@ -73,8 +73,8 @@ export function AgregarEquipoLeasing({
         },
         onError: (e) =>
           toast.error(
-            faltaEmpresaEquipo(e)
-              ? "Falta actualizar la base de datos: ejecuta Leasing-empresa-equipo.sql en Lovable."
+            faltanColumnasEquipo(e)
+              ? "Falta actualizar la base de datos: ejecuta Leasing-garantia-equipo.sql en Lovable."
               : `No se pudo agregar: ${e.message}`,
           ),
       },
@@ -154,6 +154,14 @@ export function AgregarEquipoLeasing({
                 id="ae-ubicacion"
                 value={eq.ubicacion}
                 onChange={(e) => set("ubicacion", e.target.value)}
+              />
+            </Campo>
+            <Campo id="ae-garantia" label="Garantía hasta">
+              <Input
+                id="ae-garantia"
+                type="date"
+                value={eq.garantia}
+                onChange={(e) => set("garantia", e.target.value)}
               />
             </Campo>
           </div>

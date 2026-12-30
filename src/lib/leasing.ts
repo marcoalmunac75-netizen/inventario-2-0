@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Json } from "@/integrations/supabase/types";
 import { avisar } from "@/lib/alertas";
-import { quitarAcentos } from "@/lib/importar";
+import { claveSerie, quitarAcentos } from "@/lib/importar";
 import { diasHasta, hoyISO } from "@/lib/garantia";
 import { formatFecha } from "@/lib/inventory";
 
@@ -23,6 +23,8 @@ export interface EquipoLeasing {
   usuario: string;
   area: string;
   ubicacion: string;
+  /** Término de la garantía, AAAA-MM-DD; "" si no se conoce. */
+  garantia: string;
 }
 
 export interface ArchivoLeasing {
@@ -237,6 +239,7 @@ export function useLeasing() {
               ...e,
               // Sin el SQL de empresa por equipo la columna no viene: vale la del contrato.
               empresa: e.empresa || c.empresa,
+              garantia: e.garantia ?? "",
             })),
             archivos: leasing_archivos.map(({ id, ruta, nombre, tamano }) => ({
               id,
@@ -387,8 +390,8 @@ export function useGuardarLeasing() {
   });
 }
 
-/** true si aún no se ejecuta el SQL que agrega la empresa a los equipos. */
-export const faltaEmpresaEquipo = (e: unknown) =>
+/** true si aún no se ejecuta el SQL que agrega la empresa y la garantía a los equipos. */
+export const faltanColumnasEquipo = (e: unknown) =>
   ["PGRST204", "42703"].includes((e as { code?: string } | null)?.code ?? "");
 
 /** Agrega un equipo a un contrato existente sin tocar lo demás. */
@@ -398,7 +401,7 @@ export function useAgregarEquipoLeasing() {
     mutationFn: async ({ contrato, equipo }: { contrato: Contrato; equipo: EquipoLeasing }) => {
       const { error } = await supabase
         .from("leasing_equipos")
-        .insert({ ...equipo, contrato_id: contrato.id! });
+        .insert({ ...equipo, garantia: equipo.garantia || null, contrato_id: contrato.id! });
       if (error) throw error;
     },
     onSuccess: (_d, { contrato, equipo: e }) => {
@@ -406,6 +409,45 @@ export function useAgregarEquipoLeasing() {
         `${e.tipo} ${e.marca} ${e.modelo} · serie ${e.serie}`,
         `Empresa: ${e.empresa || "—"}`,
         `Usuario asignado: ${e.usuario || "Sin asignar"}`,
+        `Garantía hasta: ${e.garantia ? formatFecha(e.garantia) : "—"}`,
+      ]);
+      return qc.invalidateQueries({ queryKey: LEASING_KEY });
+    },
+  });
+}
+
+/** ID con que el acta identifica a un equipo de leasing que no está en el inventario. */
+export const PREFIJO_LEASING = "LEA-";
+export const idLeasing = (serie: string) =>
+  `${PREFIJO_LEASING}${claveSerie(serie) || serie.trim().toUpperCase()}`.slice(0, 40);
+
+/** Busca el equipo por ese ID; si estuviera en más de un contrato, prefiere el que está en curso. */
+export function equipoPorId(list: Contrato[], id: string) {
+  const todos = list.flatMap((contrato) =>
+    contrato.equipos.map((equipo) => ({ contrato, equipo })),
+  );
+  const iguales = todos.filter((x) => x.equipo.serie && idLeasing(x.equipo.serie) === id);
+  return iguales.find((x) => enCurso(x.contrato)) ?? iguales[0] ?? null;
+}
+
+/** Deja en el leasing a quien recibió el equipo según el acta. */
+export function useAsignarEquipoLeasing() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (a: { contrato: Contrato; serie: string; usuario: string; area: string }) => {
+      const { data, error } = await supabase
+        .from("leasing_equipos")
+        .update({ usuario: a.usuario, ...(a.area ? { area: a.area } : {}) })
+        .eq("contrato_id", a.contrato.id!)
+        .eq("serie", a.serie)
+        .select("id");
+      if (error) throw error;
+      if (!data.length) throw new Error("No se modificó ningún equipo");
+    },
+    onSuccess: (_d, a) => {
+      avisar(`Equipo de leasing asignado: ${nombre(a.contrato)}`, [
+        `Serie: ${a.serie}`,
+        `Usuario asignado: ${a.usuario}`,
       ]);
       return qc.invalidateQueries({ queryKey: LEASING_KEY });
     },
@@ -510,6 +552,7 @@ export function hojasLeasing(list: Contrato[], hoy = hoyISO()) {
         "USUARIO ASIGNADO",
         "ÁREA",
         "UBICACIÓN",
+        "GARANTÍA HASTA",
       ],
       ...list.flatMap((c) =>
         c.equipos.map((e) => [
@@ -524,6 +567,7 @@ export function hojasLeasing(list: Contrato[], hoy = hoyISO()) {
           e.usuario,
           e.area,
           e.ubicacion,
+          e.garantia ? fecha(e.garantia) : "",
         ]),
       ),
     ],

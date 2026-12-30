@@ -49,6 +49,7 @@ export const equipoVacio = (): EquipoLeasing => ({
   usuario: "",
   area: "",
   ubicacion: "SANTIAGO",
+  garantia: "",
 });
 
 export const contratoVacio = (): Contrato => ({
@@ -418,6 +419,14 @@ export function LeasingDialog({
                         />
                       </Campo>
                     ))}
+                    <Campo id={`l-garantia-${i}`} label="Garantía hasta">
+                      <Input
+                        id={`l-garantia-${i}`}
+                        type="date"
+                        value={eq.garantia}
+                        onChange={(e) => setEquipo(i, "garantia", e.target.value)}
+                      />
+                    </Campo>
                     <div className="flex items-end">
                       <Button
                         type="button"
@@ -459,6 +468,7 @@ export function LeasingDialog({
                             marca: u.marca,
                             modelo: u.modelo,
                             empresa: u.empresa,
+                            garantia: u.garantia,
                             ubicacion: u.ubicacion,
                           }
                         : base,

@@ -153,6 +153,7 @@ it("busca en los equipos y arma el Excel con fechas reales", () => {
     modelo: "PRO",
     serie: "ABC1",
     empresa: "VIS SPA",
+    garantia: "2029-12-31",
     usuario: "ROCÍO",
     area: "TI",
     ubicacion: "SANTIAGO",

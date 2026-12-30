@@ -516,6 +516,7 @@ export type Database = {
           area: string
           contrato_id: number
           empresa: string
+          garantia: string | null
           id: number
           marca: string
           modelo: string
@@ -529,6 +530,7 @@ export type Database = {
           area?: string
           contrato_id: number
           empresa?: string
+          garantia?: string | null
           id?: never
           marca?: string
           modelo?: string
@@ -541,6 +543,7 @@ export type Database = {
           area?: string
           contrato_id?: number
           empresa?: string
+          garantia?: string | null
           id?: never
           marca?: string
           modelo?: string

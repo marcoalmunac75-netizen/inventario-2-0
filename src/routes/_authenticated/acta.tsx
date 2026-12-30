@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { FileDown, History, Search } from "lucide-react";
 import { PageTitle } from "@/components/AppHeader";
+import { ActaLeasing, AsignarEnLeasing, type OrigenLeasing } from "@/components/ActaLeasing";
 import { ActualizarRegistros } from "@/components/ActualizarRegistros";
 import {
   ActaGuardadaVista,
@@ -27,6 +28,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { formatRut, type DatosDocumento } from "@/lib/actas";
 import { useIsAdmin, useProfile } from "@/lib/auth";
+import { PREFIJO_LEASING } from "@/lib/leasing";
 import { useInventory, useUpdateEstado, type Activo } from "@/lib/inventory";
 
 export const Route = createFileRoute("/_authenticated/acta")({
@@ -107,6 +109,17 @@ function Acta() {
       </div>
       {guardada ? (
         <ActaGuardadaVista id={guardada} isAdmin={isAdmin} />
+      ) : id?.startsWith(PREFIJO_LEASING) ? (
+        <ActaLeasing id={id}>
+          {(equipo, origen) => (
+            <Formulario
+              key={equipo.id}
+              activo={equipo}
+              leasing={origen}
+              entregadoPor={profile?.full_name || user.email || ""}
+            />
+          )}
+        </ActaLeasing>
       ) : !activo ? (
         <>
           <ElegirActivo
@@ -195,7 +208,16 @@ function ElegirActivo({
   );
 }
 
-function Formulario({ activo, entregadoPor }: { activo: Activo; entregadoPor: string }) {
+function Formulario({
+  activo,
+  entregadoPor,
+  leasing,
+}: {
+  activo: Activo;
+  entregadoPor: string;
+  /** Viene si el equipo es de leasing y no está en el inventario. */
+  leasing?: OrigenLeasing;
+}) {
   const [recibe, setRecibe] = useState(activo.usuario);
   const [rut, setRut] = useState("");
   const [cargo, setCargo] = useState(activo.area);
@@ -232,7 +254,7 @@ function Formulario({ activo, entregadoPor }: { activo: Activo; entregadoPor: st
 
   const equipo: [string, string][] = (
     [
-      ["ID activo", activo.id],
+      [leasing ? "ID leasing" : "ID activo", activo.id],
       ["N° inventario", activo.nInventario],
       ["Tipo", activo.tipo],
       ["Marca", activo.marca],
@@ -304,7 +326,7 @@ function Formulario({ activo, entregadoPor }: { activo: Activo; entregadoPor: st
               onChange={setMotivo}
               placeholder="Ej. reemplazo mientras se repara su equipo"
             />
-            {activo.estado !== "PRÉSTAMO" && (
+            {!leasing && activo.estado !== "PRÉSTAMO" && (
               <div className="text-xs text-muted-foreground">
                 En el inventario este equipo figura como <b>{activo.estado || "sin estado"}</b>.
                 {isAdmin && (
@@ -393,13 +415,19 @@ function Formulario({ activo, entregadoPor }: { activo: Activo; entregadoPor: st
           En la ventana que se abre elige <strong>"Guardar como PDF"</strong> como destino. Si no
           firman en pantalla, el acta sale con las líneas en blanco para firmar a mano.
         </p>
-        <Link
-          to="/historial"
-          search={{ id: activo.id }}
-          className="inline-flex items-center gap-1 text-xs text-primary underline"
-        >
-          <History className="h-3 w-3" /> Ver historial de {activo.id}
-        </Link>
+        {leasing ? (
+          <Link to="/leasing" className="text-xs text-primary underline">
+            Volver a Leasing: {leasing.contrato.proveedor} {leasing.contrato.numero}
+          </Link>
+        ) : (
+          <Link
+            to="/historial"
+            search={{ id: activo.id }}
+            className="inline-flex items-center gap-1 text-xs text-primary underline"
+          >
+            <History className="h-3 w-3" /> Ver historial de {activo.id}
+          </Link>
+        )}
         {isAdmin && <ActasGuardadas activoId={activo.id} />}
       </div>
 
@@ -424,10 +452,14 @@ function Formulario({ activo, entregadoPor }: { activo: Activo; entregadoPor: st
         {isAdmin && (
           <div className="mt-10 flex flex-wrap justify-center gap-3 print:hidden">
             <GuardarActa datos={documento} firmaRecibe={firmaRecibe} firmaEntrega={firmaEntrega} />
-            <ActualizarRegistros
-              activo={activo}
-              datos={{ recibe, cargo, fecha, condicion, prestamo }}
-            />
+            {leasing ? (
+              <AsignarEnLeasing origen={leasing} recibe={recibe} cargo={cargo} />
+            ) : (
+              <ActualizarRegistros
+                activo={activo}
+                datos={{ recibe, cargo, fecha, condicion, prestamo }}
+              />
+            )}
           </div>
         )}
       </DocumentoActa>

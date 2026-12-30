@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { ChevronDown, ChevronRight, Download, Paperclip, Pencil, Plus, Trash2 } from "lucide-react";
 import { PageTitle, StatCard } from "@/components/AppHeader";
 import { AgregarEquipoLeasing } from "@/components/AgregarEquipoLeasing";
+import { EquiposLeasing } from "@/components/EquiposLeasing";
 import { contratoVacio, LeasingDialog } from "@/components/LeasingDialog";
 import { ResumenCuotas } from "@/components/ResumenCuotas";
 import {
@@ -372,42 +373,7 @@ function Leasing() {
                               Este contrato no tiene equipos registrados.
                             </p>
                           ) : (
-                            <table className="w-full text-xs">
-                              <thead className="text-left text-muted-foreground">
-                                <tr>
-                                  {[
-                                    "Equipo",
-                                    "Serie",
-                                    "Empresa",
-                                    "Usuario asignado",
-                                    "Ubicación",
-                                  ].map((t) => (
-                                    <th key={t} className="py-1 pr-3 font-medium">
-                                      {t}
-                                    </th>
-                                  ))}
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {c.equipos.map((eq, i) => (
-                                  <tr key={i} className="align-top">
-                                    <td className="py-1 pr-3 font-medium">
-                                      {eq.tipo} {eq.marca} {eq.modelo}
-                                    </td>
-                                    <td className="py-1 pr-3 font-mono">
-                                      {eq.serie || "sin serie"}
-                                    </td>
-                                    <td className="py-1 pr-3">{eq.empresa || "—"}</td>
-                                    <td className="py-1 pr-3">
-                                      {[eq.usuario || "Sin asignar", eq.area]
-                                        .filter(Boolean)
-                                        .join(" · ")}
-                                    </td>
-                                    <td className="py-1">{eq.ubicacion || "—"}</td>
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </table>
+                            <EquiposLeasing equipos={c.equipos} isAdmin={isAdmin} />
                           )}
                         </td>
                       </tr>
