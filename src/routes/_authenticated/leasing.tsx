@@ -3,6 +3,7 @@ import { Fragment, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { ChevronDown, ChevronRight, Download, Paperclip, Pencil, Plus, Trash2 } from "lucide-react";
 import { PageTitle, StatCard } from "@/components/AppHeader";
+import { AgregarEquipoLeasing } from "@/components/AgregarEquipoLeasing";
 import { contratoVacio, LeasingDialog } from "@/components/LeasingDialog";
 import { ResumenCuotas } from "@/components/ResumenCuotas";
 import {
@@ -74,6 +75,7 @@ function Leasing() {
   const [q, setQ] = useState("");
   const [abiertos, setAbiertos] = useState<Set<number>>(new Set());
   const [editar, setEditar] = useState<Contrato | null>(null);
+  const [agregarA, setAgregarA] = useState<number | null>(null);
   const [borrar, setBorrar] = useState<Contrato | null>(null);
   const hoy = hoyISO();
 
@@ -305,6 +307,17 @@ function Leasing() {
                       {isAdmin && (
                         <td className="whitespace-nowrap px-2 py-2.5 text-right">
                           <Button
+                            variant="outline"
+                            size="sm"
+                            className="mr-1"
+                            onClick={() => {
+                              setAgregarA(id);
+                              setAbiertos((s) => new Set(s).add(id));
+                            }}
+                          >
+                            <Plus className="h-4 w-4" /> Agregar equipo
+                          </Button>
+                          <Button
                             variant="ghost"
                             size="icon"
                             title="Editar contrato"
@@ -359,23 +372,42 @@ function Leasing() {
                               Este contrato no tiene equipos registrados.
                             </p>
                           ) : (
-                            <ul className="space-y-1.5">
-                              {c.equipos.map((eq, i) => (
-                                <li key={i} className="flex flex-wrap gap-x-3 text-xs">
-                                  <span className="font-medium">
-                                    {eq.tipo} {eq.marca} {eq.modelo}
-                                  </span>
-                                  <span className="font-mono text-muted-foreground">
-                                    {eq.serie || "sin serie"}
-                                  </span>
-                                  <span>
-                                    {[eq.usuario || "Sin usuario", eq.area, eq.ubicacion]
-                                      .filter(Boolean)
-                                      .join(" · ")}
-                                  </span>
-                                </li>
-                              ))}
-                            </ul>
+                            <table className="w-full text-xs">
+                              <thead className="text-left text-muted-foreground">
+                                <tr>
+                                  {[
+                                    "Equipo",
+                                    "Serie",
+                                    "Empresa",
+                                    "Usuario asignado",
+                                    "Ubicación",
+                                  ].map((t) => (
+                                    <th key={t} className="py-1 pr-3 font-medium">
+                                      {t}
+                                    </th>
+                                  ))}
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {c.equipos.map((eq, i) => (
+                                  <tr key={i} className="align-top">
+                                    <td className="py-1 pr-3 font-medium">
+                                      {eq.tipo} {eq.marca} {eq.modelo}
+                                    </td>
+                                    <td className="py-1 pr-3 font-mono">
+                                      {eq.serie || "sin serie"}
+                                    </td>
+                                    <td className="py-1 pr-3">{eq.empresa || "—"}</td>
+                                    <td className="py-1 pr-3">
+                                      {[eq.usuario || "Sin asignar", eq.area]
+                                        .filter(Boolean)
+                                        .join(" · ")}
+                                    </td>
+                                    <td className="py-1">{eq.ubicacion || "—"}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
                           )}
                         </td>
                       </tr>
@@ -403,6 +435,11 @@ function Leasing() {
       </div>
 
       <LeasingDialog contrato={editar} proveedores={proveedores} onClose={() => setEditar(null)} />
+      <AgregarEquipoLeasing
+        contrato={list.find((c) => c.id === agregarA) ?? null}
+        contratos={list}
+        onClose={() => setAgregarA(null)}
+      />
       <AlertDialog open={!!borrar} onOpenChange={(o) => !o && setBorrar(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>

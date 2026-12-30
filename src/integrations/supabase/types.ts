@@ -515,6 +515,7 @@ export type Database = {
         Row: {
           area: string
           contrato_id: number
+          empresa: string
           id: number
           marca: string
           modelo: string
@@ -527,6 +528,7 @@ export type Database = {
         Insert: {
           area?: string
           contrato_id: number
+          empresa?: string
           id?: never
           marca?: string
           modelo?: string
@@ -538,6 +540,7 @@ export type Database = {
         Update: {
           area?: string
           contrato_id?: number
+          empresa?: string
           id?: never
           marca?: string
           modelo?: string

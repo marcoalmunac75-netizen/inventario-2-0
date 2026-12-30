@@ -152,6 +152,7 @@ it("busca en los equipos y arma el Excel con fechas reales", () => {
     marca: "DELL",
     modelo: "PRO",
     serie: "ABC1",
+    empresa: "VIS SPA",
     usuario: "ROCÍO",
     area: "TI",
     ubicacion: "SANTIAGO",

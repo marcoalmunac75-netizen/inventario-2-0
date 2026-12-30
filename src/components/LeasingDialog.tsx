@@ -40,11 +40,12 @@ import {
   type Moneda,
 } from "@/lib/leasing";
 
-const equipoVacio = (): EquipoLeasing => ({
+export const equipoVacio = (): EquipoLeasing => ({
   tipo: "NOTEBOOK",
   marca: "",
   modelo: "",
   serie: "",
+  empresa: "",
   usuario: "",
   area: "",
   ubicacion: "SANTIAGO",
@@ -75,7 +76,7 @@ const CAMPOS = [
   ["marca", "Marca"],
   ["modelo", "Modelo"],
   ["serie", "N° de serie *"],
-  ["usuario", "Usuario"],
+  ["usuario", "Usuario asignado"],
   ["area", "Área"],
   ["ubicacion", "Ubicación"],
 ] as const;
@@ -172,6 +173,7 @@ export function LeasingDialog({
           primera_cuota: form.primera_cuota || null,
           equipos: form.equipos
             .filter(conDatos)
+            .map((e) => ({ ...e, empresa: e.empresa || form.empresa }))
             .map(
               (e) =>
                 Object.fromEntries(
@@ -398,6 +400,14 @@ export function LeasingDialog({
                         onChange={(v) => setEquipo(i, "tipo", v)}
                       />
                     </Campo>
+                    <Campo id={`l-empresa-${i}`} label="Empresa">
+                      <Lista
+                        id={`l-empresa-${i}`}
+                        value={eq.empresa || form.empresa}
+                        opciones={EMPRESAS}
+                        onChange={(v) => setEquipo(i, "empresa", v)}
+                      />
+                    </Campo>
                     {CAMPOS.map(([k, t]) => (
                       <Campo key={k} id={`l-${k}-${i}`} label={t}>
                         <Input
@@ -448,6 +458,7 @@ export function LeasingDialog({
                             tipo: u.tipo,
                             marca: u.marca,
                             modelo: u.modelo,
+                            empresa: u.empresa,
                             ubicacion: u.ubicacion,
                           }
                         : base,
@@ -514,7 +525,15 @@ function Adjunto({
   );
 }
 
-function Campo({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
+export function Campo({
+  id,
+  label,
+  children,
+}: {
+  id: string;
+  label: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="grid content-start gap-1.5">
       <Label htmlFor={id}>{label}</Label>
@@ -523,7 +542,7 @@ function Campo({ id, label, children }: { id: string; label: string; children: R
   );
 }
 
-function Lista({
+export function Lista({
   id,
   value,
   opciones,

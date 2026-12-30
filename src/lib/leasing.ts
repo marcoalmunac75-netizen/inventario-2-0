@@ -19,6 +19,7 @@ export interface EquipoLeasing {
   marca: string;
   modelo: string;
   serie: string;
+  empresa: string;
   usuario: string;
   area: string;
   ubicacion: string;
@@ -232,7 +233,11 @@ export function useLeasing() {
             cuotas: c.cuotas ?? null,
             primera_cuota: c.primera_cuota ?? null,
             moneda: c.moneda as Moneda,
-            equipos: leasing_equipos.map(({ id: _i, contrato_id: _k, ...e }) => e),
+            equipos: leasing_equipos.map(({ id: _i, contrato_id: _k, ...e }) => ({
+              ...e,
+              // Sin el SQL de empresa por equipo la columna no viene: vale la del contrato.
+              empresa: e.empresa || c.empresa,
+            })),
             archivos: leasing_archivos.map(({ id, ruta, nombre, tamano }) => ({
               id,
               ruta,
@@ -382,6 +387,31 @@ export function useGuardarLeasing() {
   });
 }
 
+/** true si aún no se ejecuta el SQL que agrega la empresa a los equipos. */
+export const faltaEmpresaEquipo = (e: unknown) =>
+  ["PGRST204", "42703"].includes((e as { code?: string } | null)?.code ?? "");
+
+/** Agrega un equipo a un contrato existente sin tocar lo demás. */
+export function useAgregarEquipoLeasing() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ contrato, equipo }: { contrato: Contrato; equipo: EquipoLeasing }) => {
+      const { error } = await supabase
+        .from("leasing_equipos")
+        .insert({ ...equipo, contrato_id: contrato.id! });
+      if (error) throw error;
+    },
+    onSuccess: (_d, { contrato, equipo: e }) => {
+      avisar(`Equipo agregado al leasing: ${nombre(contrato)}`, [
+        `${e.tipo} ${e.marca} ${e.modelo} · serie ${e.serie}`,
+        `Empresa: ${e.empresa || "—"}`,
+        `Usuario asignado: ${e.usuario || "Sin asignar"}`,
+      ]);
+      return qc.invalidateQueries({ queryKey: LEASING_KEY });
+    },
+  });
+}
+
 export function useEliminarLeasing() {
   const qc = useQueryClient();
   return useMutation({
@@ -476,7 +506,8 @@ export function hojasLeasing(list: Contrato[], hoy = hoyISO()) {
         "MARCA",
         "MODELO",
         "N° DE SERIE",
-        "USUARIO",
+        "EMPRESA",
+        "USUARIO ASIGNADO",
         "ÁREA",
         "UBICACIÓN",
       ],
@@ -489,6 +520,7 @@ export function hojasLeasing(list: Contrato[], hoy = hoyISO()) {
           e.marca,
           e.modelo,
           e.serie,
+          e.empresa,
           e.usuario,
           e.area,
           e.ubicacion,
