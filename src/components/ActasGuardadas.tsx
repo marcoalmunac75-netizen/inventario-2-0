@@ -32,7 +32,8 @@ const FALTA_TABLA = "Falta crear la tabla en la base de datos: ejecuta Actas-tab
 export function imprimirActa(d: DatosDocumento) {
   // El nombre del PDF lo toma el navegador desde el título de la página.
   const anterior = document.title;
-  document.title = `Acta ${d.prestamo ? "prestamo " : ""}${d.activoId} ${d.recibe}`.trim();
+  document.title =
+    `Acta ${d.prestamo ? "prestamo " : d.leasing !== undefined ? "leasing " : ""}${d.activoId} ${d.recibe}`.trim();
   window.print();
   document.title = anterior;
 }
@@ -55,7 +56,11 @@ export function DocumentoActa({
             {d.empresa || "Gerencia de Informática"}
           </div>
           <h2 className="text-lg font-bold">
-            {d.prestamo ? "ACTA DE ENTREGA DE EQUIPO EN PRÉSTAMO" : "ACTA DE ENTREGA DE EQUIPO"}
+            {d.prestamo
+              ? "ACTA DE ENTREGA DE EQUIPO EN PRÉSTAMO"
+              : d.leasing !== undefined
+                ? "ACTA DE ENTREGA DE EQUIPO EN LEASING"
+                : "ACTA DE ENTREGA DE EQUIPO"}
           </h2>
         </div>
         <div className="text-right text-xs">
@@ -65,6 +70,12 @@ export function DocumentoActa({
           <div>Fecha: {ddmmaaaa(d.fecha)}</div>
         </div>
       </header>
+
+      {d.leasing && (
+        <p className="mt-3 rounded border-2 border-slate-900 px-3 py-1.5">
+          <b>EQUIPO EN LEASING</b> · {d.leasing}
+        </p>
+      )}
 
       {d.prestamo && (
         <p className="mt-3 rounded border-2 border-slate-900 px-3 py-1.5">

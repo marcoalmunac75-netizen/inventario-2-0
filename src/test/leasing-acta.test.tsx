@@ -13,6 +13,8 @@ vi.mock("@/lib/actas", async (o) => ({
   useActas: () => ({ data: [{ id: "u1", activoId: "LEA-ABC1", fecha: "2026-12-30", recibe: "ANA", firmada: true, numero: "", version: 1 }] }),
 }));
 
+import { DocumentoActa } from "@/components/ActasGuardadas";
+import type { DatosDocumento } from "@/lib/actas";
 import { EquiposLeasing } from "@/components/EquiposLeasing";
 import { contratoVacio, equipoVacio } from "@/components/LeasingDialog";
 import { equipoPorId, idLeasing } from "@/lib/leasing";
@@ -36,5 +38,21 @@ describe("leasing: garantía y acta", () => {
     const c = (id: number, termino: string) => ({ ...contratoVacio(), id, inicio: "2020-01-01", termino, equipos: [eq("ABC1")] });
     expect(equipoPorId([c(1, "2021-01-01"), c(2, "2099-01-01")], idLeasing("abc-1"))?.contrato.id).toBe(2);
     expect(equipoPorId([], "LEA-X")).toBeNull();
+  });
+});
+
+describe("documento del acta", () => {
+  const d: DatosDocumento = {
+    activoId: "LEA-1", empresa: "", numero: "N", prestamo: false, fecha: "2026-12-30", devolucion: "", motivo: "", recibe: "ANA",
+    rut: "", cargo: "", entrega: "", equipo: [], condicion: "Nuevo", accesorios: [], observaciones: "", compromiso: "",
+  };
+  it("de leasing muestra el título y el contrato; una antigua queda igual", () => {
+    const { unmount } = render(<DocumentoActa d={{ ...d, leasing: "LLANGAR · Contrato N° 1" }} firmas={null} />);
+    expect(screen.getByText("ACTA DE ENTREGA DE EQUIPO EN LEASING")).toBeTruthy();
+    expect(screen.getByText(/LLANGAR · Contrato N° 1/)).toBeTruthy();
+    unmount();
+    render(<DocumentoActa d={d} firmas={null} />);
+    expect(screen.getByText("ACTA DE ENTREGA DE EQUIPO")).toBeTruthy();
+    expect(screen.queryByText("EQUIPO EN LEASING")).toBeNull();
   });
 });

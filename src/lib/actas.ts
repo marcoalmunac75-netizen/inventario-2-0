@@ -10,6 +10,8 @@ export interface DatosDocumento {
   empresa: string;
   numero: string;
   prestamo: boolean;
+  /** Solo en actas de leasing: proveedor, contrato y término ("" si no se encontró el contrato). */
+  leasing?: string;
   /** AAAA-MM-DD */
   fecha: string;
   devolucion: string;

@@ -28,7 +28,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { formatRut, type DatosDocumento } from "@/lib/actas";
 import { useIsAdmin, useProfile } from "@/lib/auth";
-import { PREFIJO_LEASING } from "@/lib/leasing";
+import { equipoPorId, idLeasing, PREFIJO_LEASING, useLeasing } from "@/lib/leasing";
 import { useInventory, useUpdateEstado, type Activo } from "@/lib/inventory";
 
 export const Route = createFileRoute("/_authenticated/acta")({
@@ -83,7 +83,25 @@ const compromisoPrestamo = (devolucion: string) =>
     ? `Devolveré el equipo y sus accesorios a más tardar el ${devolucion}, o antes si me es solicitado.`
     : "Devolveré el equipo y sus accesorios cuando la Gerencia de Informática lo solicite.");
 
-type TipoEntrega = "asignacion" | "prestamo";
+/** Compromiso para un equipo en leasing. Revísalo con RR.HH. o Legal. */
+const COMPROMISO_LEASING = COMPROMISO.replace(
+  "Me comprometo a cuidarlo,",
+  "Tomo conocimiento de que el equipo está en leasing y no puede venderse, cederse ni modificarse. Me comprometo a cuidarlo,",
+);
+
+/** "LLANGAR · Contrato N° 1 · Término 31-12-2030" */
+const textoContrato = (o: OrigenLeasing | null) =>
+  o
+    ? [
+        o.contrato.proveedor,
+        o.contrato.numero && `Contrato N° ${o.contrato.numero}`,
+        `Término ${ddmmaaaa(o.contrato.termino)}`,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
+
+type TipoEntrega = "asignacion" | "leasing" | "prestamo";
 
 const hoyISO = () => {
   const d = new Date();
@@ -230,11 +248,16 @@ function Formulario({
   const [otros, setOtros] = useState("");
   const [obs, setObs] = useState("");
   const [tipo, setTipo] = useState<TipoEntrega>(
-    activo.estado === "PRÉSTAMO" ? "prestamo" : "asignacion",
+    leasing ? "leasing" : activo.estado === "PRÉSTAMO" ? "prestamo" : "asignacion",
   );
   const [devolucion, setDevolucion] = useState("");
   const [motivo, setMotivo] = useState("");
   const prestamo = tipo === "prestamo";
+  const enLeasing = tipo === "leasing";
+  // Un equipo del inventario también puede ser de leasing: el contrato se busca por la serie.
+  const contratos = useLeasing().data;
+  const contratoLeasing =
+    leasing ?? (contratos && activo.serie ? equipoPorId(contratos, idLeasing(activo.serie)) : null);
   const { user } = Route.useRouteContext();
   const isAdmin = useIsAdmin(user.id);
   const updEstado = useUpdateEstado();
@@ -272,6 +295,7 @@ function Formulario({
     empresa: activo.empresa,
     numero,
     prestamo,
+    ...(enLeasing ? { leasing: textoContrato(contratoLeasing) } : {}),
     fecha,
     devolucion: prestamo ? devolucion : "",
     motivo: prestamo ? motivo.trim() : "",
@@ -283,7 +307,11 @@ function Formulario({
     condicion,
     accesorios: listaAccesorios,
     observaciones: obs.trim(),
-    compromiso: prestamo ? compromisoPrestamo(devolucion ? ddmmaaaa(devolucion) : "") : COMPROMISO,
+    compromiso: prestamo
+      ? compromisoPrestamo(devolucion ? ddmmaaaa(devolucion) : "")
+      : enLeasing
+        ? COMPROMISO_LEASING
+        : COMPROMISO,
   };
 
   return (
@@ -298,9 +326,16 @@ function Formulario({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="asignacion">Asignación</SelectItem>
+              <SelectItem value="leasing">Leasing</SelectItem>
               <SelectItem value="prestamo">Préstamo (temporal)</SelectItem>
             </SelectContent>
           </Select>
+          {enLeasing && !contratoLeasing && (
+            <p className="text-xs text-warning">
+              La serie de este equipo no está en ningún contrato de Leasing Activos: el acta saldrá
+              sin proveedor ni contrato.
+            </p>
+          )}
         </div>
         {prestamo && (
           <div className="space-y-3 rounded-md border border-primary/30 bg-primary/5 p-3">
